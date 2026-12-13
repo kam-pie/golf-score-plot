@@ -160,41 +160,51 @@ const TYPES = [
   { id:"lost", label:"ロスト" }, { id:"other", label:"その他" },
 ];
 const TYPE_LABEL = Object.fromEntries(TYPES.map(t=>[t.id,t.label]).concat([["putt","パット"]]));
-const TEE_LABEL = { back:"バック", regular:"レギュラー", front:"フロント", prince:"プリンス",
+const TEE_LABEL = { fullBack:"フルバック", back:"バック", regular:"レギュラー", front:"フロント", prince:"プリンス",
   champion:"チャンピオン", ladies:"レディース", senior:"シニア", gold:"ゴールド", blue:"ブルー",
-  white:"ホワイト", red:"レッド", black:"ブラック" };
-const GREEN_LABEL = { bent:"ベント", korai:"コーライ" };
+  white:"ホワイト", red:"レッド", pink:"ピンク", black:"ブラック" };
+const GREEN_LABEL = { bent:"ベント", korai:"コーライ", left:"左グリーン", right:"右グリーン", main:"グリーン" };
 const dist = (a,b)=>Math.hypot(a[0]-b[0], a[1]-b[1]);
 const clamp = (v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
-/* Yardage may be nested by green type ({bent:{regular:379}}) or flat ({regular:379}). */
+/* Yardage may be nested by green key ({bent:{regular:379}}, {left:{white:475}})
+   or flat ({regular:379}). Green key = green id (bent/korai/left/right/main). */
 function yardageFor(hole, tee, greenType){
   const y = hole.yardage || {};
-  const nest = (greenType && y[greenType]) || y.bent || y.korai || null;
-  if (nest && typeof nest === "object") return nest[tee] ?? nest.regular ?? Object.values(nest)[0] ?? null;
+  const nest = (greenType && y[greenType]) || y.main || y.bent || y.korai
+    || Object.values(y).find(v=>v && typeof v==="object") || null;
+  if (nest && typeof nest === "object") return nest[tee] ?? nest.regular ?? nest.white ?? Object.values(nest)[0] ?? null;
   return y[tee] ?? y.regular ?? Object.values(y).find(v=>typeof v==="number") ?? null;
 }
 function teeKeysOf(holes){
   const keys = [];
   for (const h of holes){
     const y = h.yardage || {};
-    const src = (y.bent && typeof y.bent==="object") ? y.bent
-      : (y.korai && typeof y.korai==="object") ? y.korai : y;
+    const src = Object.values(y).find(v=>v && typeof v==="object") || y;
     for (const k of Object.keys(src)) if (typeof src[k]==="number" && !keys.includes(k)) keys.push(k);
   }
-  const order = ["champion","back","gold","blue","regular","white","front","prince","senior","ladies","red"];
+  const order = ["fullBack","champion","back","gold","blue","regular","white","front","prince","senior","ladies","red","pink"];
   return keys.sort((a,b)=>(order.indexOf(a)+99*(order.indexOf(a)<0))-(order.indexOf(b)+99*(order.indexOf(b)<0)));
 }
+/* Selectable greens: by id (bent/korai, or left/right for two-bent-green courses).
+   "main" (single green) and unknown placeholders are not choices. */
 function greenTypesOf(holes){
   const types = [];
-  for (const h of holes) for (const g of (h.greens||[]))
-    if (g.type && g.type!=="unknown" && !types.includes(g.type)) types.push(g.type);
+  for (const h of holes) for (const g of (h.greens||[])){
+    const key = g.id || g.type;
+    if (key && key!=="main" && !key.startsWith("unknown") && !types.includes(key)) types.push(key);
+  }
   return types;
 }
-function pinOf(hole, greenType){
+function greenOf(hole, greenType){
   const greens = hole.greens || [];
-  const g = greens.find(g=>g.type===greenType) || greens[0];
+  return greens.find(g=>(g.id||g.type)===greenType)
+      || greens.find(g=>g.type===greenType)
+      || greens[0] || null;
+}
+function pinOf(hole, greenType){
+  const g = greenOf(hole, greenType);
   return g ? g.center : (hole.greenCenter || [500,100]);
 }
 function yardsPerUnit(hole){
@@ -384,7 +394,7 @@ function frameWhole(){
   S.greenZoom=false; S.manualView=false;
 }
 function greenScale(hole, greenType){
-  const g=(hole.greens||[]).find(g=>g.type===greenType)||hole.greens?.[0];
+  const g=greenOf(hole, greenType);
   if(!g) return fitScale(hole)*3;
   const xs=g.polygon.map(p=>p[0]), ys=g.polygon.map(p=>p[1]);
   const gw=Math.max(...xs)-Math.min(...xs), gh=Math.max(...ys)-Math.min(...ys);
@@ -477,7 +487,7 @@ function draw(){
   }
   // greens
   for (const g of hole.greens||[]){
-    const selected = r.greenType ? g.type===r.greenType : g===(hole.greens[0]);
+    const selected = g===greenOf(hole, r.greenType);
     smoothPath(g.polygon);
     ctx.fillStyle = highlight("green") && selected ? "#b6f5c0" : selected ? "#7fe08e" : "#57b06a";
     ctx.fill();
@@ -558,8 +568,24 @@ function drawShots(e, rec){
 /* ================= recording ================= */
 function refresh(){
   const e=curHoleEntry(), r=curRound();
-  const empty = !S.courses.length;
-  $("emptyState").classList.toggle("on", empty && !S.historyView);
+  // No round in progress: show guidance card (never a bare green map).
+  const noRound = !r && !S.historyView;
+  $("emptyState").classList.toggle("on", noRound);
+  if (noRound){
+    if (S.courses.length){
+      $("emptyText").innerHTML = `コースが${S.courses.length}件登録されています。<br>コースを選んでラウンドを開始してください。`;
+      $("emptyImportBtn").textContent = "ラウンドを開始する";
+      $("emptyImportBtn").onclick = ()=>openNewRound();
+      $("emptyBackupBtn").textContent = "コースJSONを追加で読み込む";
+      $("emptyBackupBtn").onclick = ()=>$("courseFile").click();
+    } else {
+      $("emptyText").innerHTML = "まだコースが登録されていません。<br>コースデータ（JSONファイル）を読み込むと、スコア記録を始められます。データはこの端末の中だけに保存されます。";
+      $("emptyImportBtn").textContent = "コースJSONを読み込む";
+      $("emptyImportBtn").onclick = ()=>$("courseFile").click();
+      $("emptyBackupBtn").textContent = "バックアップから復元";
+      $("emptyBackupBtn").onclick = ()=>$("backupFile").click();
+    }
+  }
   if (e && r){
     const rec=curRec(), st=recordStats(rec);
     $("holeBtn").innerHTML = `${e.number}H<small>PAR${e.par}${e.yardage?`・${e.yardage}Y`:""}${e.subName&&r.holes.length>9?`・${e.subName}`:""}</small>`;
@@ -596,6 +622,7 @@ function refresh(){
 }
 function selectType(type){
   if (S.historyView) return;
+  if (!curRound()){ openNewRound(); return; }
   const rec=curRec(); if (rec.holed){ toast("このホールは終了しています"); return; }
   S.selType = S.selType===type ? null : type;
   if (S.selType==="green") frameGreen();
@@ -896,12 +923,15 @@ async function importCourseFile(file){
   const existing=S.courses.find(c=>c.id===id || c.name===name);
   if (existing && !confirm(`「${name}」は既にあります。上書きしますか？`)) return;
   const rec={ id, name, data, importedAt:Date.now() };
-  await store.putCourse(rec);
+  try { await store.putCourse(rec); }
+  catch(e){ toast("保存に失敗しました："+(e?.message||e)); return; }
   S.courses=S.courses.filter(c=>c.id!==id && c.name!==name).concat(rec)
     .sort((a,b)=>a.name.localeCompare(b.name,"ja"));
   toast(`「${name}」を${existing?"更新":"登録"}しました`);
-  if ($("sheetWrap").classList.contains("on")) openCourseMgmt();
+  // Guide straight into starting a round on the imported course,
+  // instead of dropping the user on an empty map.
   refresh();
+  openNewRound(id);
 }
 /* ---- new round ---- */
 function openNewRound(preselectId){
@@ -914,7 +944,7 @@ function openNewRound(preselectId){
     const subs=subcoursesOf(course.data);
     const tees=teeKeysOf(course.data.holes);
     const greens=greenTypesOf(course.data.holes);
-    if (!tee || !tees.includes(tee)) tee=tees.includes("regular")?"regular":tees[0];
+    if (!tee || !tees.includes(tee)) tee=tees.includes("regular")?"regular":tees.includes("white")?"white":tees[0];
     if (greens.length && !greens.includes(greenType)) greenType=greens.includes("bent")?"bent":greens[0];
     if (!subIds) subIds=subs.slice(0,2).map(s=>s.id);
     openSheet(`<button class="close" data-close>✕</button><h2>新しいラウンド</h2>
@@ -1014,6 +1044,7 @@ async function importBackupFile(file){
   await loadAll();
   closeSheet(); frameWhole(); refresh();
   toast("バックアップを読み込みました");
+  if (!S.round && S.courses.length) openNewRound();
 }
 </script>
 <script>
