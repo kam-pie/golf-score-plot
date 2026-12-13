@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#14532d" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="ゴルフスコア" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<title>ゴルフスコア</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none; }
+  body { font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; background:#14532d; color:#123524; }
+  button { font-family:inherit; cursor:pointer; }
+  #app { position:relative; max-width:560px; margin:0 auto; height:100dvh; background:#2e7d46; box-shadow:0 0 40px rgba(0,0,0,.45); overflow:hidden; }
+  #map { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  /* top edge */
+  #topbar { position:absolute; top:0; left:0; right:0; display:flex; align-items:flex-start; gap:6px;
+    padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0; pointer-events:none; z-index:5; }
+  #topbar > * { pointer-events:auto; }
+  .pill { border:none; border-radius:12px; padding:7px 11px; font-weight:800; font-size:15px; line-height:1.25;
+    background:rgba(13,59,36,.88); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); text-align:left; }
+  .pill small { display:block; font-size:11px; font-weight:600; opacity:.85; }
+  #holeBtn { background:#f5c542; color:#3a2a00; }
+  #totalBtn { margin-left:auto; text-align:center; }
+  #menuBtn { font-size:18px; padding:8px 12px; }
+  #remainPill { position:absolute; top:calc(env(safe-area-inset-top,0px) + 64px); left:8px; z-index:5;
+    background:rgba(255,255,255,.9); color:#14532d; border-radius:999px; padding:4px 11px; font-size:13px; font-weight:800;
+    box-shadow:0 2px 6px rgba(0,0,0,.25); pointer-events:none; }
+  /* focus mode */
+  #focusFrame { position:absolute; inset:6px; border:3px solid #f5c542; border-radius:18px; pointer-events:none; z-index:4;
+    opacity:0; transition:opacity .15s; animation:pulse 1.2s ease-in-out infinite; }
+  #focusFrame.on { opacity:1; }
+  @keyframes pulse { 0%,100%{ box-shadow:inset 0 0 0 0 rgba(0,0,0,0);} 50%{ box-shadow:inset 0 0 60px rgba(0,0,0,.35);} }
+  #cancelBtn { position:absolute; top:calc(env(safe-area-inset-top,0px) + 64px); right:8px; z-index:6; display:none;
+    border:none; border-radius:999px; padding:8px 14px; font-weight:800; font-size:14px; background:#fff; color:#b91c1c;
+    box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  /* dock */
+  #dock { position:absolute; left:0; right:0; bottom:0; z-index:5; padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 8px);
+    background:linear-gradient(180deg, rgba(13,59,36,0), rgba(13,59,36,.88) 30%); transition:transform .2s, opacity .2s; }
+  #dock.retreat { transform:translateY(120%); opacity:0; pointer-events:none; }
+  #chips { display:flex; gap:6px; overflow-x:auto; padding:4px 1px; scrollbar-width:none; }
+  #chips::-webkit-scrollbar { display:none; }
+  .chip { flex:0 0 auto; border:2px solid rgba(255,255,255,.35); background:rgba(255,255,255,.14); color:#fff;
+    border-radius:999px; padding:9px 14px; font-size:15px; font-weight:800; }
+  .chip.sel { background:#f5c542; color:#3a2a00; border-color:#f5c542; }
+  .chip.pena { border-color:rgba(147,197,253,.7); } .chip.ob { border-color:rgba(252,165,165,.8); }
+  .chip.lost { border-color:rgba(216,180,254,.8); }
+  #chips.flash .chip { animation:chipflash .5s ease 2; }
+  @keyframes chipflash { 50% { background:#f5c542; color:#3a2a00; } }
+  #dockRow { display:flex; gap:6px; margin-top:4px; }
+  #nextBtn { flex:1; border:none; border-radius:12px; padding:12px; font-size:16px; font-weight:800; background:#fff; color:#14532d; }
+  #undoBtn { border:none; border-radius:12px; padding:12px 16px; font-size:16px; font-weight:800; background:rgba(255,255,255,.2); color:#fff; }
+  #viewBtn { border:none; border-radius:12px; padding:12px 14px; font-size:14px; font-weight:800; background:rgba(255,255,255,.2); color:#fff; }
+  /* putt panel */
+  #puttPanel { position:absolute; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom,0px) + 118px); z-index:5;
+    background:rgba(255,255,255,.95); border-radius:16px; padding:10px 12px; box-shadow:0 4px 16px rgba(0,0,0,.3); display:none; }
+  #puttPanel.on { display:block; }
+  #puttPanel .row { display:flex; align-items:center; gap:6px; }
+  #puttPanel .lbl { font-size:13px; font-weight:800; color:#14532d; margin-right:2px; }
+  .puttNum { flex:1; border:2px solid #14532d; background:#fff; color:#14532d; border-radius:10px; padding:9px 0; font-size:16px; font-weight:800; }
+  #cupInBtn { width:100%; margin-top:8px; border:none; border-radius:10px; padding:11px; font-size:16px; font-weight:800; background:#14532d; color:#fff; }
+  /* sheets */
+  .sheetWrap { position:absolute; inset:0; z-index:20; background:rgba(0,0,0,.45); display:none; align-items:flex-end; }
+  .sheetWrap.on { display:flex; }
+  .sheet { background:#fff; width:100%; max-height:86dvh; overflow-y:auto; border-radius:20px 20px 0 0;
+    padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px); }
+  .sheet h2 { margin:0 0 12px; font-size:18px; color:#14532d; }
+  .sheet .close { float:right; border:none; background:#eef4ef; border-radius:999px; width:32px; height:32px; font-size:16px; font-weight:800; color:#14532d; }
+  .menuItem { display:block; width:100%; text-align:left; border:none; background:#f2f7f3; border-radius:12px;
+    padding:14px; font-size:16px; font-weight:700; color:#123524; margin-bottom:8px; }
+  .menuItem small { display:block; font-size:12px; font-weight:600; color:#5b7263; margin-top:2px; }
+  .danger { color:#b91c1c !important; }
+  table.card { width:100%; border-collapse:collapse; font-size:14px; }
+  table.card th, table.card td { border:1px solid #d7e5da; padding:6px 4px; text-align:center; }
+  table.card th { background:#14532d; color:#fff; }
+  table.card td.cur { background:#fff7d6; font-weight:800; }
+  .holeGrid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+  .holeGrid button { border:2px solid #d7e5da; background:#fff; border-radius:10px; padding:9px 0; font-weight:800; font-size:15px; color:#14532d; }
+  .holeGrid button.cur { background:#f5c542; border-color:#f5c542; color:#3a2a00; }
+  .holeGrid button.done { background:#e6f2e9; }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-size:13px; font-weight:800; color:#14532d; margin-bottom:5px; }
+  .field select, .field input { width:100%; padding:11px; font-size:16px; border:2px solid #d7e5da; border-radius:10px; background:#fff; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { flex:1 1 auto; border:2px solid #d7e5da; background:#fff; border-radius:10px; padding:10px 8px; font-weight:800; font-size:15px; color:#14532d; }
+  .seg button.sel { background:#14532d; color:#fff; border-color:#14532d; }
+  .primary { width:100%; border:none; border-radius:12px; padding:14px; font-size:17px; font-weight:800; background:#14532d; color:#fff; margin-top:6px; }
+  .ghost { width:100%; border:2px solid #d7e5da; border-radius:12px; padding:12px; font-size:15px; font-weight:800; background:#fff; color:#14532d; margin-top:8px; }
+  .courseRow, .roundRow { display:flex; align-items:center; gap:8px; background:#f2f7f3; border-radius:12px; padding:12px; margin-bottom:8px; }
+  .courseRow .grow, .roundRow .grow { flex:1; min-width:0; }
+  .courseRow b, .roundRow b { font-size:15px; }
+  .courseRow small, .roundRow small { display:block; color:#5b7263; font-size:12px; }
+  .smallBtn { border:none; border-radius:9px; padding:8px 11px; font-weight:800; font-size:13px; background:#14532d; color:#fff; }
+  .smallBtn.del { background:#fee2e2; color:#b91c1c; }
+  .emptyNote { color:#5b7263; font-size:14px; line-height:1.6; }
+  /* empty state */
+  #emptyState { position:absolute; inset:0; z-index:10; display:none; align-items:center; justify-content:center; padding:24px;
+    background:linear-gradient(160deg,#0d3b24,#14532d); }
+  #emptyState.on { display:flex; }
+  #emptyState .card { background:#fff; border-radius:20px; padding:24px 20px; text-align:center; max-width:360px; width:100%; }
+  #emptyState h1 { font-size:21px; color:#14532d; margin:0 0 10px; }
+  #emptyState p { font-size:14px; line-height:1.7; color:#3c5546; margin:0 0 16px; }
+  #toast { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 140px); transform:translateX(-50%) translateY(20px);
+    background:rgba(18,53,36,.94); color:#fff; border-radius:999px; padding:10px 18px; font-size:14px; font-weight:700;
+    opacity:0; pointer-events:none; transition:.25s; z-index:30; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis; }
+  #toast.on { opacity:1; transform:translateX(-50%); }
+  .penSheetBtns { display:flex; flex-direction:column; gap:8px; }
+  .penSheetBtns button { border:2px solid #14532d; background:#fff; color:#14532d; border-radius:12px; padding:14px; font-size:16px; font-weight:800; text-align:left; }
+  .penSheetBtns button small { display:block; font-size:12px; color:#5b7263; margin-top:2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="map"></canvas>
+  <div id="focusFrame"></div>
+  <div id="topbar">
+    <button class="pill" id="holeBtn">-<small>-</small></button>
+    <button class="pill" id="totalBtn">-<small>合計</small></button>
+    <button class="pill" id="menuBtn" aria-label="メニュー">☰</button>
+  </div>
+  <div id="remainPill" style="display:none"></div>
+  <button id="cancelBtn">✕ やめる</button>
+  <div id="puttPanel">
+    <div class="row"><span class="lbl" id="puttLbl">パット数だけ入れる</span></div>
+    <div class="row" id="puttNums" style="margin-top:6px"></div>
+    <button id="cupInBtn">カップイン</button>
+  </div>
+  <div id="dock">
+    <div id="chips"></div>
+    <div id="dockRow">
+      <button id="undoBtn">↩ 戻す</button>
+      <button id="viewBtn">全体</button>
+      <button id="nextBtn">次のホール →</button>
+    </div>
+  </div>
+  <div id="emptyState"><div class="card">
+    <h1>⛳ ゴルフスコア</h1>
+    <p id="emptyText">まだコースが登録されていません。<br>コースデータ（JSONファイル）を読み込むと、スコア記録を始められます。データはこの端末の中だけに保存されます。</p>
+    <button class="primary" id="emptyImportBtn">コースJSONを読み込む</button>
+    <button class="ghost" id="emptyBackupBtn">バックアップから復元</button>
+  </div></div>
+  <div id="toast"></div>
+  <div class="sheetWrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+  <input type="file" id="courseFile" accept=".json,application/json" style="display:none" />
+  <input type="file" id="backupFile" accept=".json,application/json" style="display:none" />
+</div>
+<script>
+"use strict";
+/* ================= pure helpers (unit-testable) ================= */
+const TYPES = [
+  { id:"fairway", label:"フェアウェイ" }, { id:"rough", label:"ラフ" },
+  { id:"bunker", label:"バンカー" }, { id:"green", label:"グリーン" },
+  { id:"pena1", label:"ペナ1" }, { id:"ob", label:"OB" },
+  { id:"lost", label:"ロスト" }, { id:"other", label:"その他" },
+];
+const TYPE_LABEL = Object.fromEntries(TYPES.map(t=>[t.id,t.label]).concat([["putt","パット"]]));
+const TEE_LABEL = { back:"バック", regular:"レギュラー", front:"フロント", prince:"プリンス",
+  champion:"チャンピオン", ladies:"レディース", senior:"シニア", gold:"ゴールド", blue:"ブルー",
+  white:"ホワイト", red:"レッド", black:"ブラック" };
+const GREEN_LABEL = { bent:"ベント", korai:"コーライ" };
+const dist = (a,b)=>Math.hypot(a[0]-b[0], a[1]-b[1]);
+const clamp = (v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* Yardage may be nested by green type ({bent:{regular:379}}) or flat ({regular:379}). */
+function yardageFor(hole, tee, greenType){
+  const y = hole.yardage || {};
+  const nest = (greenType && y[greenType]) || y.bent || y.korai || null;
+  if (nest && typeof nest === "object") return nest[tee] ?? nest.regular ?? Object.values(nest)[0] ?? null;
+  return y[tee] ?? y.regular ?? Object.values(y).find(v=>typeof v==="number") ?? null;
+}
+function teeKeysOf(holes){
+  const keys = [];
+  for (const h of holes){
+    const y = h.yardage || {};
+    const src = (y.bent && typeof y.bent==="object") ? y.bent
+      : (y.korai && typeof y.korai==="object") ? y.korai : y;
+    for (const k of Object.keys(src)) if (typeof src[k]==="number" && !keys.includes(k)) keys.push(k);
+  }
+  const order = ["champion","back","gold","blue","regular","white","front","prince","senior","ladies","red"];
+  return keys.sort((a,b)=>(order.indexOf(a)+99*(order.indexOf(a)<0))-(order.indexOf(b)+99*(order.indexOf(b)<0)));
+}
+function greenTypesOf(holes){
+  const types = [];
+  for (const h of holes) for (const g of (h.greens||[]))
+    if (g.type && g.type!=="unknown" && !types.includes(g.type)) types.push(g.type);
+  return types;
+}
+function pinOf(hole, greenType){
+  const greens = hole.greens || [];
+  const g = greens.find(g=>g.type===greenType) || greens[0];
+  return g ? g.center : (hole.greenCenter || [500,100]);
+}
+function yardsPerUnit(hole){
+  const tee = hole.tee || [500,900], gc = hole.greenCenter || [500,100];
+  const d = dist(tee, gc);
+  return (hole.straightDistanceYards && d>0) ? hole.straightDistanceYards/d : 0.49;
+}
+/* Subcourses: optional course.subcourses=[{id,name}] + hole.subcourse.
+   Without them, holes 1-9 = OUT, 10-18 = IN (synthetic). */
+function subcoursesOf(courseData){
+  const holes = courseData.holes || [];
+  if (Array.isArray(courseData.course?.subcourses) && courseData.course.subcourses.length)
+    return courseData.course.subcourses.map(s=>({ id:s.id, name:s.name||s.id,
+      holes:holes.filter(h=>h.subcourse===s.id) })).filter(s=>s.holes.length);
+  const ids = [...new Set(holes.map(h=>h.subcourse).filter(Boolean))];
+  if (ids.length) return ids.map(id=>({ id, name:id, holes:holes.filter(h=>h.subcourse===id) }));
+  if (holes.length>18){ // chunk into 9s as a fallback
+    const out=[]; for (let i=0;i<holes.length;i+=9) out.push({id:"sub"+(i/9+1),name:(i/9+1)+"番コース",holes:holes.slice(i,i+9)});
+    return out;
+  }
+  return [{ id:"out", name:"OUT", holes:holes.slice(0,9) },
+          { id:"in", name:"IN", holes:holes.slice(9,18) }].filter(s=>s.holes.length);
+}
+/* Build the ordered 18 (or fewer) hole list for a round from chosen subcourse ids. */
+function buildRoundHoles(courseData, subIds, tee, greenType){
+  const subs = subcoursesOf(courseData);
+  const chosen = (subIds && subIds.length ? subIds.map(id=>subs.find(s=>s.id===id)).filter(Boolean) : subs.slice(0,2));
+  const out = [];
+  chosen.forEach((sub,si)=>{
+    sub.holes.forEach(h=>{
+      out.push({ key:sub.id+"-"+h.number, subcourse:sub.id, subName:sub.name,
+        half: si===0 ? "OUT" : "IN", number:h.number, par:h.par,
+        yardage: yardageFor(h, tee, greenType), hole: JSON.parse(JSON.stringify(h)) });
+    });
+  });
+  return out;
+}
+/* ---- scoring ---- */
+function recordStats(rec){
+  const shots = rec?.shots || [];
+  const pen = shots.reduce((s,sh)=>s+(sh.penalty||0),0);
+  const puttShots = shots.filter(s=>s.type==="putt").length;
+  const nonPutt = shots.length - puttShots;
+  const putts = rec?.puttsOnly!=null ? rec.puttsOnly : puttShots;
+  const strokes = rec?.puttsOnly!=null ? nonPutt + pen + rec.puttsOnly : shots.length + pen;
+  const breakdown = {};
+  for (const sh of shots){
+    if (sh.type==="ob") breakdown["OB"]=(breakdown["OB"]||0)+1;
+    else if (sh.type==="lost") breakdown["ロスト"]=(breakdown["ロスト"]||0)+1;
+    else if (sh.type==="pena1") breakdown["ペナ1"]=(breakdown["ペナ1"]||0)+1;
+  }
+  return { strokes, putts, penalty:pen, breakdown,
+    breakdownText:Object.entries(breakdown).map(([k,v])=>k+"×"+v).join("・"),
+    holed: !!rec?.holed, started: shots.length>0 || rec?.puttsOnly!=null };
+}
+function ballPos(rec, hole){
+  const shots = rec?.shots || [];
+  if (!shots.length) return hole.tee || [500,900];
+  const last = shots[shots.length-1];
+  if (last.handling==="replay") return [last.fromX, last.fromY];
+  if (last.dropX!=null) return [last.dropX, last.dropY];
+  return [last.x, last.y];
+}
+function onGreen(rec){
+  const shots = rec?.shots || [];
+  if (!shots.length || rec?.holed) return false;
+  const t = shots[shots.length-1].type;
+  return t==="green" || t==="putt";
+}
+/* ---- course JSON validation ---- */
+function validateCourse(data){
+  if (!data || typeof data!=="object") return "JSONの形式が違います";
+  if (!data.course || !data.course.name) return "コース名（course.name）がありません";
+  if (!Array.isArray(data.holes) || !data.holes.length) return "ホールデータ（holes）がありません";
+  for (const h of data.holes){
+    if (typeof h.par!=="number") return "パーのないホールがあります";
+    if (!h.fairway?.polygon?.length) return "フェアウェイ形状のないホールがあります";
+    if (!Array.isArray(h.greens) || !h.greens.length) return "グリーンのないホールがあります";
+  }
+  return null;
+}
+function courseIdOf(data){
+  return data.course.id || data.course.name;
+}
+</script>
+<script>
+"use strict";
+/* ================= IndexedDB ================= */
+const DB_NAME = "golf-score", DB_VER = 1;
+let dbPromise = null;
+function db(){
+  if (!dbPromise) dbPromise = new Promise((res,rej)=>{
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = ()=>{
+      const d = req.result;
+      if (!d.objectStoreNames.contains("courses")) d.createObjectStore("courses",{keyPath:"id"});
+      if (!d.objectStoreNames.contains("rounds")) d.createObjectStore("rounds",{keyPath:"id"});
+      if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta",{keyPath:"key"});
+    };
+    req.onsuccess = ()=>res(req.result);
+    req.onerror = ()=>rej(req.error);
+  });
+  return dbPromise;
+}
+async function idb(store, mode, fn){
+  const d = await db();
+  return new Promise((res,rej)=>{
+    const tx = d.transaction(store, mode);
+    const req = fn(tx.objectStore(store));
+    tx.oncomplete = ()=>res(req?.result);
+    tx.onerror = ()=>rej(tx.error);
+    if (req) req.onerror = ()=>rej(req.error);
+  });
+}
+const store = {
+  allCourses: ()=>idb("courses","readonly",s=>s.getAll()),
+  putCourse: c=>idb("courses","readwrite",s=>s.put(c)),
+  delCourse: id=>idb("courses","readwrite",s=>s.delete(id)),
+  allRounds: ()=>idb("rounds","readonly",s=>s.getAll()),
+  putRound: r=>idb("rounds","readwrite",s=>s.put(r)),
+  delRound: id=>idb("rounds","readwrite",s=>s.delete(id)),
+  getMeta: async k=>(await idb("meta","readonly",s=>s.get(k)))?.value,
+  setMeta: (k,v)=>idb("meta","readwrite",s=>s.put({key:k,value:v})),
+};
+
+/* ================= state ================= */
+const S = {
+  courses: [], rounds: [], round: null, holeIdx: 0,
+  selType: null, pendingDrop: null, // {shotIndex} awaiting drop tap
+  view: { cx:500, cy:500, scale:0.8 }, manualView:false, greenZoom:false,
+  historyView: null, // {round, holeIdx} read-only
+};
+const $ = id=>document.getElementById(id);
+const canvas = $("map"), ctx = canvas.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2.5);
+  const r = $("app").getBoundingClientRect();
+  W = r.width; H = r.height;
+  canvas.width = W*DPR; canvas.height = H*DPR;
+  draw();
+}
+window.addEventListener("resize", resize);
+
+function curRound(){ return S.historyView?.round || S.round; }
+function curHoleEntry(){
+  const r = curRound(); if (!r) return null;
+  return r.holes[S.historyView ? S.historyView.holeIdx : S.holeIdx] || null;
+}
+function curRec(){
+  const r = curRound(); if (!r) return null;
+  const i = S.historyView ? S.historyView.holeIdx : S.holeIdx;
+  if (!r.records[i]) r.records[i] = { shots:[], puttsOnly:null, holed:false };
+  return r.records[i];
+}
+async function saveRound(){
+  if (!S.round) return;
+  S.round.updatedAt = Date.now();
+  await store.putRound(JSON.parse(JSON.stringify(S.round)));
+  const i = S.rounds.findIndex(r=>r.id===S.round.id);
+  if (i>=0) S.rounds[i] = S.round; else S.rounds.push(S.round);
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("on"),2600);
+}
+
+/* ================= view / framing ================= */
+function boundsOf(hole){
+  if (hole.bounds) return hole.bounds;
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  const eat=p=>{minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);};
+  (hole.fairway?.polygon||[]).forEach(eat);
+  (hole.greens||[]).forEach(g=>g.polygon.forEach(eat));
+  eat(hole.tee||[500,900]);
+  return {minX,minY,maxX,maxY};
+}
+function fitScale(hole){
+  const b=boundsOf(hole), pad=40;
+  return Math.min(W/(b.maxX-b.minX+pad*2), (H-170)/(b.maxY-b.minY+pad*2));
+}
+function frameWhole(){
+  const e=curHoleEntry(); if(!e) return;
+  const b=boundsOf(e.hole);
+  S.view={ cx:(b.minX+b.maxX)/2, cy:(b.minY+b.maxY)/2, scale:fitScale(e.hole) };
+  S.greenZoom=false; S.manualView=false;
+}
+function greenScale(hole, greenType){
+  const g=(hole.greens||[]).find(g=>g.type===greenType)||hole.greens?.[0];
+  if(!g) return fitScale(hole)*3;
+  const xs=g.polygon.map(p=>p[0]), ys=g.polygon.map(p=>p[1]);
+  const gw=Math.max(...xs)-Math.min(...xs), gh=Math.max(...ys)-Math.min(...ys);
+  // green spans ~80% of screen width
+  return clamp(Math.min((W*0.8)/gw, (H*0.55)/gh), fitScale(hole)*1.2, 14);
+}
+function frameGreen(){
+  const e=curHoleEntry(), r=curRound(); if(!e) return;
+  const pin=pinOf(e.hole, r.greenType);
+  S.view={ cx:pin[0], cy:pin[1], scale:greenScale(e.hole, r.greenType) };
+  S.greenZoom=true; S.manualView=false;
+}
+function frameBallPin(){
+  const e=curHoleEntry(), r=curRound(), rec=curRec(); if(!e) return;
+  const pin=pinOf(e.hole, r.greenType), ball=ballPos(rec, e.hole);
+  const d=dist(ball,pin), gs=greenScale(e.hole, r.greenType);
+  const want = clamp((Math.min(W,H)*0.66)/Math.max(d*1.7,34), gs, 14);
+  S.view={ cx:(ball[0]+pin[0])/2, cy:(ball[1]+pin[1])/2, scale:want };
+  S.greenZoom=true; S.manualView=false;
+}
+const toScreen = p=>[ (p[0]-S.view.cx)*S.view.scale + W/2, (p[1]-S.view.cy)*S.view.scale + H/2 ];
+const toWorld = p=>[ (p[0]-W/2)/S.view.scale + S.view.cx, (p[1]-H/2)/S.view.scale + S.view.cy ];
+function cupRadiusPx(){ return clamp(1.9*S.view.scale+5.5, 8, 32.5); }
+</script>
+<script>
+"use strict";
+/* ================= drawing ================= */
+function smoothPath(poly, close=true){
+  const pts = poly.map(toScreen);
+  if (pts.length<3){ ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); if(close)ctx.closePath(); return; }
+  ctx.beginPath();
+  const n=pts.length;
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  let m = close?mid(pts[n-1],pts[0]):pts[0];
+  ctx.moveTo(m[0],m[1]);
+  for (let i=0;i<n;i++){
+    const p=pts[i], q=pts[(i+1)%n];
+    if (!close && i===n-1){ ctx.lineTo(p[0],p[1]); break; }
+    const mm=mid(p,q);
+    ctx.quadraticCurveTo(p[0],p[1],mm[0],mm[1]);
+  }
+  if (close) ctx.closePath();
+}
+function ellipseOf(poly){
+  let cx=0,cy=0; poly.forEach(p=>{cx+=p[0];cy+=p[1];}); cx/=poly.length; cy/=poly.length;
+  let sxx=0,syy=0,sxy=0;
+  poly.forEach(p=>{const dx=p[0]-cx,dy=p[1]-cy;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy;});
+  const ang=0.5*Math.atan2(2*sxy,sxx-syy);
+  const l1=(sxx+syy)/2+Math.hypot((sxx-syy)/2,sxy), l2=Math.max((sxx+syy)/2-Math.hypot((sxx-syy)/2,sxy),1);
+  return { cx, cy, rx:Math.max(2*Math.sqrt(l1/poly.length),6), ry:Math.max(2*Math.sqrt(l2/poly.length),4), ang };
+}
+function draw(){
+  if (!W) return;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,"#35794a"); grad.addColorStop(1,"#2a6b3f");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+  const e=curHoleEntry(), r=curRound();
+  if (!e){ return; }
+  const hole=e.hole, rec=curRec(), sel=S.selType;
+  const highlight = t=> sel===t;
+  // rough emphasis
+  if (highlight("rough")){ ctx.fillStyle="rgba(245,197,66,.18)"; ctx.fillRect(0,0,W,H); }
+  // fairway
+  if (hole.fairway?.polygon){
+    smoothPath(hole.fairway.polygon);
+    ctx.fillStyle = highlight("fairway") ? "#8fe3a0" : "#63c978"; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle="rgba(255,255,255,.10)";
+    const step=Math.max(26*S.view.scale,10);
+    const off=((S.view.cy*S.view.scale)% (step*2)+step*2)%(step*2);
+    for (let y=-step*2+off; y<H+step; y+=step*2) ctx.fillRect(0,y,W,step);
+    ctx.restore();
+    smoothPath(hole.fairway.polygon);
+    ctx.strokeStyle="rgba(20,83,45,.35)"; ctx.lineWidth=2; ctx.stroke();
+  }
+  // ponds
+  for (const p of hole.ponds||[]){
+    smoothPath(p.polygon);
+    ctx.fillStyle = highlight("pena1") ? "#7dd3fc" : "#3b9fd8"; ctx.fill();
+    ctx.strokeStyle="rgba(14,90,140,.6)"; ctx.lineWidth=1.5; ctx.stroke();
+  }
+  // bunkers as ellipses
+  for (const b of hole.bunkers||[]){
+    const el=ellipseOf(b.polygon), c=toScreen([el.cx,el.cy]);
+    ctx.beginPath();
+    ctx.ellipse(c[0],c[1],el.rx*S.view.scale,el.ry*S.view.scale,el.ang,0,Math.PI*2);
+    ctx.fillStyle = highlight("bunker") ? "#fff3c4" : "#f2dfae"; ctx.fill();
+    ctx.strokeStyle="rgba(160,125,60,.55)"; ctx.lineWidth=1.2; ctx.stroke();
+  }
+  // greens
+  for (const g of hole.greens||[]){
+    const selected = r.greenType ? g.type===r.greenType : g===(hole.greens[0]);
+    smoothPath(g.polygon);
+    ctx.fillStyle = highlight("green") && selected ? "#b6f5c0" : selected ? "#7fe08e" : "#57b06a";
+    ctx.fill();
+    ctx.strokeStyle="rgba(20,83,45,.5)"; ctx.lineWidth=2; ctx.stroke();
+  }
+  // tee
+  const teeS=toScreen(hole.tee||[500,900]);
+  ctx.beginPath(); ctx.ellipse(teeS[0],teeS[1],Math.max(14*S.view.scale,7),Math.max(8*S.view.scale,4),0,0,Math.PI*2);
+  ctx.fillStyle="#8fe3a0"; ctx.fill(); ctx.strokeStyle="rgba(20,83,45,.5)"; ctx.stroke();
+  drawShots(e, rec);
+  // pin + cup
+  const pin=pinOf(hole, r.greenType), ps=toScreen(pin), cr=cupRadiusPx();
+  ctx.beginPath(); ctx.arc(ps[0],ps[1],cr,0,Math.PI*2);
+  ctx.fillStyle="#111"; ctx.fill(); ctx.lineWidth=Math.max(cr*0.22,2); ctx.strokeStyle="#fff"; ctx.stroke();
+  const flagH=clamp(46*S.view.scale,26,74);
+  ctx.beginPath(); ctx.moveTo(ps[0],ps[1]); ctx.lineTo(ps[0],ps[1]-flagH);
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2.4; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ps[0],ps[1]-flagH);
+  ctx.lineTo(ps[0]+flagH*0.52,ps[1]-flagH*0.86); ctx.lineTo(ps[0],ps[1]-flagH*0.72); ctx.closePath();
+  ctx.fillStyle="#dc2626"; ctx.fill();
+  // current ball
+  if (!rec.holed && !S.historyView){
+    const bp=toScreen(ballPos(rec,hole));
+    ctx.beginPath(); ctx.arc(bp[0],bp[1],6,0,Math.PI*2);
+    ctx.fillStyle="#fff"; ctx.fill(); ctx.strokeStyle="#14532d"; ctx.lineWidth=2; ctx.stroke();
+  }
+  if (S.selType || S.pendingDrop){
+    ctx.fillStyle="rgba(0,0,0,.14)"; ctx.fillRect(0,0,W,H);
+  }
+}
+function drawShots(e, rec){
+  const shots=rec.shots||[];
+  let strokeNo=0;
+  shots.forEach((sh,i)=>{
+    strokeNo+=1;
+    const from=toScreen([sh.fromX,sh.fromY]), to=toScreen([sh.x,sh.y]);
+    const isPen = sh.type==="ob"||sh.type==="lost"||sh.type==="pena1";
+    ctx.beginPath(); ctx.moveTo(from[0],from[1]); ctx.lineTo(to[0],to[1]);
+    if (sh.type==="ob"){ ctx.strokeStyle="rgba(220,38,38,.9)"; ctx.setLineDash([7,6]); }
+    else if (sh.type==="lost"){ ctx.strokeStyle="rgba(147,51,234,.9)"; ctx.setLineDash([7,6]); }
+    else if (sh.type==="pena1"){ ctx.strokeStyle="rgba(37,99,235,.9)"; ctx.setLineDash([7,6]); }
+    else { ctx.strokeStyle="rgba(255,255,255,.92)"; ctx.setLineDash([]); }
+    ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.stroke(); ctx.setLineDash([]);
+    // drop move dotted
+    if (sh.dropX!=null){
+      const d=toScreen([sh.dropX,sh.dropY]);
+      ctx.beginPath(); ctx.moveTo(to[0],to[1]); ctx.lineTo(d[0],d[1]);
+      ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.setLineDash([2,6]); ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(d[0],d[1]-9); ctx.lineTo(d[0]+7,d[1]); ctx.lineTo(d[0],d[1]+9); ctx.lineTo(d[0]-7,d[1]); ctx.closePath();
+      ctx.fillStyle="#facc15"; ctx.fill(); ctx.strokeStyle="#854d0e"; ctx.lineWidth=1.6; ctx.stroke();
+    }
+    if (sh.handling==="replay"){
+      ctx.beginPath(); ctx.arc(from[0],from[1],11,0,Math.PI*2);
+      ctx.strokeStyle="#facc15"; ctx.lineWidth=2.6; ctx.stroke();
+    }
+    // landing marker
+    if (sh.type==="ob"||sh.type==="lost"){
+      const c=sh.type==="ob"?"#dc2626":"#9333ea";
+      ctx.strokeStyle=c; ctx.lineWidth=3.4; ctx.lineCap="round";
+      ctx.beginPath();
+      ctx.moveTo(to[0]-8,to[1]-8); ctx.lineTo(to[0]+8,to[1]+8);
+      ctx.moveTo(to[0]+8,to[1]-8); ctx.lineTo(to[0]-8,to[1]+8); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(to[0],to[1],9,0,Math.PI*2);
+      ctx.fillStyle= sh.type==="putt" ? "#14532d" : "#fff"; ctx.fill();
+      ctx.strokeStyle="#14532d"; ctx.lineWidth=1.8; ctx.stroke();
+      ctx.fillStyle= sh.type==="putt" ? "#fff" : "#14532d";
+      ctx.font="800 10px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(String(strokeNo), to[0], to[1]+0.5);
+    }
+    strokeNo += (sh.penalty||0);
+  });
+}
+</script>
+<script>
+"use strict";
+/* ================= recording ================= */
+function refresh(){
+  const e=curHoleEntry(), r=curRound();
+  const empty = !S.courses.length;
+  $("emptyState").classList.toggle("on", empty && !S.historyView);
+  if (e && r){
+    const rec=curRec(), st=recordStats(rec);
+    $("holeBtn").innerHTML = `${e.number}H<small>PAR${e.par}${e.yardage?`・${e.yardage}Y`:""}${e.subName&&r.holes.length>9?`・${e.subName}`:""}</small>`;
+    const tot=r.holes.reduce((s,hh,i)=>s+recordStats(r.records[i]).strokes,0);
+    const parPlayed=r.holes.reduce((s,hh,i)=>s+(recordStats(r.records[i]).started?hh.par:0),0);
+    const diff=tot-parPlayed;
+    $("totalBtn").innerHTML = `${tot||"-"}<small>合計${parPlayed?` (${diff>0?"+":""}${diff})`:""}</small>`;
+    // remaining
+    const pin=pinOf(e.hole,r.greenType), ball=ballPos(rec,e.hole);
+    const yds=Math.round(dist(ball,pin)*yardsPerUnit(e.hole));
+    const rp=$("remainPill");
+    if (rec.holed){ rp.style.display="block"; rp.textContent=`${st.strokes}打（パット${st.putts}）${st.breakdownText?"・"+st.breakdownText:""}`; }
+    else if (onGreen(rec)){ rp.style.display="block"; rp.textContent=`ピンまで約${(yds*0.9144).toFixed(1)}m・次は${st.strokes+1}打目`; }
+    else if (st.started){ rp.style.display="block"; rp.textContent=`残り約${yds}Y・次は${st.strokes+1}打目`; }
+    else { rp.style.display="block"; rp.textContent=`次は1打目`; }
+    // putt panel
+    const showPutt = onGreen(rec) && !S.selType && !S.pendingDrop && !S.historyView;
+    $("puttPanel").classList.toggle("on", !!showPutt);
+    if (showPutt) $("puttLbl").textContent=`パット数だけ入れる（現在${st.putts}パット）`;
+  }
+  // chips
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("sel", c.dataset.type===S.selType));
+  const focusing = !!(S.selType || S.pendingDrop);
+  $("dock").classList.toggle("retreat", focusing);
+  const ff=$("focusFrame");
+  ff.classList.toggle("on", focusing);
+  ff.style.borderColor = S.pendingDrop ? "#facc15"
+    : S.selType==="ob" ? "#ef4444" : S.selType==="lost" ? "#c084fc"
+    : S.selType==="pena1" ? "#60a5fa" : "#f5c542";
+  $("cancelBtn").style.display = focusing ? "block" : "none";
+  $("cancelBtn").textContent = S.pendingDrop ? "✕ ドロップをやめる" : "✕ やめる";
+  $("viewBtn").textContent = S.greenZoom ? "全体" : "グリーン";
+  draw();
+}
+function selectType(type){
+  if (S.historyView) return;
+  const rec=curRec(); if (rec.holed){ toast("このホールは終了しています"); return; }
+  S.selType = S.selType===type ? null : type;
+  if (S.selType==="green") frameGreen();
+  refresh();
+}
+function cancelFocus(){
+  if (S.pendingDrop){
+    // remove the penalty shot awaiting drop
+    const rec=curRec();
+    rec.shots.splice(S.pendingDrop.shotIndex,1);
+    S.pendingDrop=null; saveRound();
+  }
+  S.selType=null;
+  if (!onGreen(curRec())) frameWhole();
+  refresh();
+}
+async function registerShot(type, world){
+  const e=curHoleEntry(), rec=curRec();
+  const from=ballPos(rec,e.hole);
+  const shot={ type, x:world[0], y:world[1], fromX:from[0], fromY:from[1], penalty:0, handling:null, dropX:null, dropY:null };
+  rec.shots.push(shot);
+  S.selType=null; S.manualView=false;
+  if (type==="ob"||type==="lost"){
+    await saveRound(); refresh();
+    openPenaltySheet(rec.shots.length-1, type);
+    return;
+  }
+  if (type==="pena1"){
+    shot.penalty=1; shot.handling="drop";
+    S.pendingDrop={ shotIndex:rec.shots.length-1 };
+    toast("ペナ1：ドロップ地点をタップ");
+    await saveRound(); refresh(); return;
+  }
+  if (type==="green"){ frameBallPin(); }
+  else if (S.greenZoom){ frameWhole(); }
+  await saveRound(); refresh();
+}
+function openPenaltySheet(shotIndex, type){
+  const rec=curRec(), st=recordStats(rec);
+  const label=TYPE_LABEL[type];
+  openSheet(`
+    <button class="close" data-close>✕</button>
+    <h2>${label}の処理</h2>
+    <div class="penSheetBtns">
+      <button id="penReplay">打ち直し（+1罰打）<small>同じ地点から打ち直し。次は${st.strokes+2}打目</small></button>
+      <button id="penPre4">プレ4（+2罰打）<small>ドロップ地点をタップして前方から再開。次は${st.strokes+3}打目</small></button>
+    </div>`);
+  $("penReplay").onclick=async()=>{
+    const sh=rec.shots[shotIndex];
+    sh.penalty=1; sh.handling="replay";
+    closeSheet(); await saveRound(); refresh();
+    toast(`打ち直し。次は${recordStats(rec).strokes+1}打目`);
+  };
+  $("penPre4").onclick=async()=>{
+    const sh=rec.shots[shotIndex];
+    sh.penalty=2; sh.handling="pre4";
+    S.pendingDrop={ shotIndex };
+    closeSheet(); await saveRound(); refresh();
+    toast("プレ4：ドロップ地点をタップ");
+  };
+}
+async function registerDrop(world){
+  const rec=curRec(), sh=rec.shots[S.pendingDrop.shotIndex];
+  sh.dropX=world[0]; sh.dropY=world[1];
+  S.pendingDrop=null; S.manualView=false;
+  if (S.greenZoom) frameWhole();
+  await saveRound(); refresh();
+  toast(`次は${recordStats(rec).strokes+1}打目`);
+}
+async function registerPutt(world, cupIn=false){
+  const e=curHoleEntry(), r=curRound(), rec=curRec();
+  const pin=pinOf(e.hole,r.greenType), from=ballPos(rec,e.hole);
+  const target = cupIn ? pin : world;
+  rec.shots.push({ type:"putt", x:target[0], y:target[1], fromX:from[0], fromY:from[1],
+    penalty:0, handling:null, dropX:null, dropY:null });
+  S.manualView=false;
+  const cupWorldR = cupRadiusPx()/S.view.scale;
+  if (cupIn || dist(target,pin) <= Math.max(cupWorldR, 4)){
+    rec.shots[rec.shots.length-1].x=pin[0]; rec.shots[rec.shots.length-1].y=pin[1];
+    rec.holed=true;
+    const st=recordStats(rec);
+    toast(`${e.number}H ${st.strokes}打（パット${st.putts}）`);
+  } else {
+    frameBallPin();
+  }
+  await saveRound(); refresh();
+}
+async function puttsOnly(n){
+  const e=curHoleEntry(), rec=curRec();
+  rec.shots = rec.shots.filter(s=>s.type!=="putt");
+  rec.puttsOnly=n; rec.holed=true;
+  const st=recordStats(rec);
+  await saveRound(); refresh();
+  toast(`${e.number}H ${st.strokes}打（パット${st.putts}）`);
+  setTimeout(()=>goHole(S.holeIdx+1), 450);
+}
+async function undo(){
+  if (S.historyView) return;
+  const rec=curRec();
+  if (S.pendingDrop){ cancelFocus(); return; }
+  if (rec.puttsOnly!=null){ rec.puttsOnly=null; rec.holed=false; }
+  else if (rec.shots.length){ rec.shots.pop(); rec.holed=false; }
+  else { toast("戻すものがありません"); return; }
+  S.selType=null;
+  if (onGreen(rec)) frameBallPin(); else frameWhole();
+  await saveRound(); refresh();
+}
+function goHole(i){
+  const r=curRound(); if(!r) return;
+  const max=r.holes.length-1;
+  if (S.historyView){ S.historyView.holeIdx=clamp(i,0,max); }
+  else {
+    if (i>max){ openScorecard(); return; }
+    S.holeIdx=clamp(i,0,max);
+    store.setMeta("currentHole", S.holeIdx);
+  }
+  S.selType=null; S.pendingDrop=null;
+  const rec=curRec();
+  if (onGreen(rec)) frameBallPin(); else frameWhole();
+  refresh();
+}
+
+/* ================= pointer input ================= */
+const pointers=new Map();
+let gesture=null;
+canvas.addEventListener("pointerdown", ev=>{
+  canvas.setPointerCapture(ev.pointerId);
+  pointers.set(ev.pointerId,[ev.offsetX,ev.offsetY]);
+  if (pointers.size===2){
+    const [a,b]=[...pointers.values()];
+    gesture={ kind:"pinch", d0:Math.hypot(a[0]-b[0],a[1]-b[1]), scale0:S.view.scale,
+      midWorld:toWorld([(a[0]+b[0])/2,(a[1]+b[1])/2]) };
+  } else {
+    gesture={ kind:"tap", x0:ev.offsetX, y0:ev.offsetY, t0:Date.now(), moved:false,
+      view0:{...S.view} };
+  }
+});
+canvas.addEventListener("pointermove", ev=>{
+  if (!pointers.has(ev.pointerId)) return;
+  pointers.set(ev.pointerId,[ev.offsetX,ev.offsetY]);
+  if (!gesture) return;
+  if (gesture.kind==="pinch" && pointers.size===2){
+    const [a,b]=[...pointers.values()];
+    const d=Math.hypot(a[0]-b[0],a[1]-b[1]), mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    const e=curHoleEntry();
+    const minS=e?fitScale(e.hole)*0.8:0.2;
+    S.view.scale=clamp(gesture.scale0*d/Math.max(gesture.d0,1), minS, 14);
+    const w=toWorld(mid);
+    S.view.cx+=gesture.midWorld[0]-w[0]; S.view.cy+=gesture.midWorld[1]-w[1];
+    S.manualView=true; S.greenZoom = S.view.scale>minS*1.4;
+    draw();
+  } else if (gesture.kind==="tap"){
+    const dx=ev.offsetX-gesture.x0, dy=ev.offsetY-gesture.y0;
+    if (Math.hypot(dx,dy)>9) gesture.moved=true;
+    if (gesture.moved && S.greenZoom){
+      S.view.cx=gesture.view0.cx-dx/S.view.scale;
+      S.view.cy=gesture.view0.cy-dy/S.view.scale;
+      S.manualView=true; draw();
+    }
+  }
+});
+canvas.addEventListener("pointerup", ev=>{
+  pointers.delete(ev.pointerId);
+  if (!gesture) return;
+  const g=gesture; gesture=null;
+  if (g.kind!=="tap") { refresh(); return; }
+  const dx=ev.offsetX-g.x0, dy=ev.offsetY-g.y0;
+  if (g.moved){
+    if (!S.greenZoom && Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.6)
+      goHole((S.historyView?S.historyView.holeIdx:S.holeIdx)+(dx<0?1:-1));
+    else refresh();
+    return;
+  }
+  handleTap([ev.offsetX,ev.offsetY]);
+});
+canvas.addEventListener("pointercancel", ev=>{ pointers.delete(ev.pointerId); gesture=null; });
+canvas.addEventListener("wheel", ev=>{
+  ev.preventDefault();
+  const e=curHoleEntry(); if(!e) return;
+  const before=toWorld([ev.offsetX,ev.offsetY]);
+  S.view.scale=clamp(S.view.scale*(ev.deltaY<0?1.12:0.89), fitScale(e.hole)*0.8, 14);
+  const after=toWorld([ev.offsetX,ev.offsetY]);
+  S.view.cx+=before[0]-after[0]; S.view.cy+=before[1]-after[1];
+  S.manualView=true; S.greenZoom=S.view.scale>fitScale(e.hole)*1.4;
+  refresh();
+},{passive:false});
+function handleTap(screenPt){
+  if (S.historyView) return;
+  if (!curRound()) return;
+  const world=toWorld(screenPt), rec=curRec();
+  if (S.pendingDrop){ registerDrop(world); return; }
+  if (S.selType){ registerShot(S.selType, world); return; }
+  if (onGreen(rec) && !rec.holed){ registerPutt(world); return; }
+  const chips=$("chips");
+  chips.classList.remove("flash"); void chips.offsetWidth; chips.classList.add("flash");
+  toast("着地点の種類を先に選んでください");
+}
+</script>
+<script>
+"use strict";
+/* ================= sheets ================= */
+function openSheet(html){
+  $("sheet").innerHTML=html;
+  $("sheetWrap").classList.add("on");
+  $("sheet").querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheet);
+}
+function closeSheet(){ $("sheetWrap").classList.remove("on"); }
+$("sheetWrap").addEventListener("click", ev=>{ if (ev.target.id==="sheetWrap") closeSheet(); });
+const esc = s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function openHoleSheet(){
+  const r=curRound(); if(!r) return;
+  const cur=S.historyView?S.historyView.holeIdx:S.holeIdx;
+  openSheet(`<button class="close" data-close>✕</button><h2>ホールを選ぶ</h2>
+    <div class="holeGrid">${r.holes.map((h,i)=>{
+      const st=recordStats(r.records[i]);
+      return `<button data-hole="${i}" class="${i===cur?"cur":st.holed?"done":""}">${h.number}<br><small>${st.started?st.strokes+"打":"PAR"+h.par}</small></button>`;
+    }).join("")}</div>`);
+  $("sheet").querySelectorAll("[data-hole]").forEach(b=>b.onclick=()=>{ closeSheet(); goHole(+b.dataset.hole); });
+}
+function scoreRows(r, from, to){
+  return r.holes.slice(from,to).map((h,j)=>{
+    const i=from+j, st=recordStats(r.records[i]);
+    return { h, i, st };
+  });
+}
+function cardTable(r){
+  const half=(label,from,to)=>{
+    const rows=scoreRows(r,from,to);
+    if (!rows.length) return "";
+    const par=rows.reduce((s,x)=>s+x.h.par,0), tot=rows.reduce((s,x)=>s+x.st.strokes,0);
+    const putts=rows.reduce((s,x)=>s+x.st.putts,0);
+    return `<h3 style="margin:12px 0 6px;color:#14532d">${label}</h3>
+    <table class="card"><tr><th>H</th>${rows.map(x=>`<td>${x.h.number}</td>`).join("")}<th>計</th></tr>
+    <tr><th>PAR</th>${rows.map(x=>`<td>${x.h.par}</td>`).join("")}<td>${par}</td></tr>
+    <tr><th>打数</th>${rows.map(x=>`<td class="${x.i===(S.historyView?S.historyView.holeIdx:S.holeIdx)?"cur":""}">${x.st.started?x.st.strokes:"-"}</td>`).join("")}<td><b>${tot||"-"}</b></td></tr>
+    <tr><th>パット</th>${rows.map(x=>`<td>${x.st.started?x.st.putts:"-"}</td>`).join("")}<td>${putts||"-"}</td></tr></table>
+    ${rows.filter(x=>x.st.breakdownText).map(x=>`<div class="emptyNote">${x.h.number}H: ${x.st.breakdownText}</div>`).join("")}`;
+  };
+  const mid=r.holes.findIndex(h=>h.half==="IN");
+  const split=mid>0?mid:Math.ceil(r.holes.length/2);
+  const tot=r.holes.reduce((s,h,i)=>s+recordStats(r.records[i]).strokes,0);
+  const par=r.holes.reduce((s,h)=>s+h.par,0);
+  return half("OUT",0,split)+half("IN",split,r.holes.length)
+    +`<p style="font-size:17px;font-weight:800;color:#14532d">TOTAL ${tot}（PAR${par}）</p>`;
+}
+function openScorecard(){
+  const r=curRound(); if(!r) return;
+  openSheet(`<button class="close" data-close>✕</button>
+    <h2>スコアカード</h2><div class="emptyNote">${esc(r.courseName)}・${esc(r.date)}</div>${cardTable(r)}`);
+}
+function openMenu(){
+  openSheet(`<button class="close" data-close>✕</button><h2>メニュー</h2>
+    <button class="menuItem" id="mNew">新しいラウンド<small>コース・ティー・グリーンを選んで開始</small></button>
+    <button class="menuItem" id="mCourses">コース管理<small>コースJSONの読み込み・一覧・削除（${S.courses.length}件登録）</small></button>
+    <button class="menuItem" id="mHistory">履歴<small>過去のラウンドを見る</small></button>
+    <button class="menuItem" id="mScore">スコアカード</button>
+    <button class="menuItem" id="mBackup">バックアップ書き出し<small>記録＋コースを1つのJSONに</small></button>
+    <button class="menuItem" id="mRestore">バックアップ読み込み<small>機種変更・復元用</small></button>`);
+  $("mNew").onclick=openNewRound;
+  $("mCourses").onclick=openCourseMgmt;
+  $("mHistory").onclick=openHistory;
+  $("mScore").onclick=openScorecard;
+  $("mBackup").onclick=exportBackup;
+  $("mRestore").onclick=()=>$("backupFile").click();
+}
+/* ---- course management ---- */
+function openCourseMgmt(){
+  const rows=S.courses.map(c=>{
+    const subs=subcoursesOf(c.data);
+    const desc=subs.map(s=>`${s.name}${s.holes.length}H`).join("・");
+    return `<div class="courseRow"><div class="grow"><b>${esc(c.name)}</b>
+      <small>${desc}／PAR${c.data.course.par??"-"}</small></div>
+      <button class="smallBtn" data-play="${esc(c.id)}">プレー</button>
+      <button class="smallBtn del" data-del="${esc(c.id)}">削除</button></div>`;
+  }).join("");
+  openSheet(`<button class="close" data-close>✕</button><h2>コース管理</h2>
+    ${rows||`<p class="emptyNote">まだコースが登録されていません。コースデータ（JSONファイル）を読み込んでください。</p>`}
+    <button class="primary" id="addCourse">＋ コースJSONを読み込む</button>
+    <p class="emptyNote">同じコースを読み込むと、確認のうえ上書き更新されます。過去の記録はそのまま残ります。</p>`);
+  $("addCourse").onclick=()=>$("courseFile").click();
+  $("sheet").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    const c=S.courses.find(x=>x.id===b.dataset.del);
+    if (!confirm(`「${c.name}」を削除しますか？\n過去のラウンド記録は残ります。`)) return;
+    await store.delCourse(c.id);
+    S.courses=S.courses.filter(x=>x.id!==c.id);
+    toast("削除しました"); openCourseMgmt(); refresh();
+  });
+  $("sheet").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>openNewRound(b.dataset.play));
+}
+async function importCourseFile(file){
+  let data;
+  try { data=JSON.parse(await file.text()); }
+  catch { toast("読み込めません：JSONファイルではありません"); return; }
+  const err=validateCourse(data);
+  if (err){ toast("読み込めません："+err); return; }
+  const id=courseIdOf(data), name=data.course.name;
+  const existing=S.courses.find(c=>c.id===id || c.name===name);
+  if (existing && !confirm(`「${name}」は既にあります。上書きしますか？`)) return;
+  const rec={ id, name, data, importedAt:Date.now() };
+  await store.putCourse(rec);
+  S.courses=S.courses.filter(c=>c.id!==id && c.name!==name).concat(rec)
+    .sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+  toast(`「${name}」を${existing?"更新":"登録"}しました`);
+  if ($("sheetWrap").classList.contains("on")) openCourseMgmt();
+  refresh();
+}
+/* ---- new round ---- */
+function openNewRound(preselectId){
+  if (!S.courses.length){ openCourseMgmt(); return; }
+  let courseId=preselectId||S.courses[0].id;
+  let tee=null, greenType=null, subIds=null;
+  const today=new Date().toISOString().slice(0,10);
+  function render(){
+    const course=S.courses.find(c=>c.id===courseId);
+    const subs=subcoursesOf(course.data);
+    const tees=teeKeysOf(course.data.holes);
+    const greens=greenTypesOf(course.data.holes);
+    if (!tee || !tees.includes(tee)) tee=tees.includes("regular")?"regular":tees[0];
+    if (greens.length && !greens.includes(greenType)) greenType=greens.includes("bent")?"bent":greens[0];
+    if (!subIds) subIds=subs.slice(0,2).map(s=>s.id);
+    openSheet(`<button class="close" data-close>✕</button><h2>新しいラウンド</h2>
+      <div class="field"><label>コース</label>
+        <select id="nrCourse">${S.courses.map(c=>`<option value="${esc(c.id)}" ${c.id===courseId?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
+      ${subs.length>2||subs.some(s=>s.holes.length!==9)?`<div class="field"><label>回るコース（2つ選ぶ）</label>
+        <div class="seg" id="nrSubs">${subs.map(s=>`<button data-sub="${esc(s.id)}" class="${subIds.includes(s.id)?"sel":""}">${esc(s.name)}（${s.holes.length}H）</button>`).join("")}</div></div>`:""}
+      <div class="field"><label>ティー</label>
+        <div class="seg" id="nrTee">${tees.map(t=>`<button data-tee="${t}" class="${t===tee?"sel":""}">${TEE_LABEL[t]||t}</button>`).join("")}</div></div>
+      ${greens.length>1?`<div class="field"><label>グリーン</label>
+        <div class="seg" id="nrGreen">${greens.map(g=>`<button data-green="${g}" class="${g===greenType?"sel":""}">${GREEN_LABEL[g]||g}</button>`).join("")}</div></div>`:""}
+      <div class="field"><label>日付</label><input type="date" id="nrDate" value="${today}"></div>
+      <button class="primary" id="nrStart">ラウンド開始</button>`);
+    $("nrCourse").onchange=e=>{ courseId=e.target.value; tee=null; greenType=null; subIds=null; render(); };
+    $("sheet").querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{
+      const id=b.dataset.sub;
+      if (subIds.includes(id)) subIds=subIds.filter(x=>x!==id);
+      else { subIds.push(id); if (subIds.length>2) subIds.shift(); }
+      render();
+    });
+    $("sheet").querySelectorAll("[data-tee]").forEach(b=>b.onclick=()=>{ tee=b.dataset.tee; render(); });
+    $("sheet").querySelectorAll("[data-green]").forEach(b=>b.onclick=()=>{ greenType=b.dataset.green; render(); });
+    $("nrStart").onclick=async()=>{
+      if (subs.length>2 && subIds.length!==2){ toast("回るコースを2つ選んでください"); return; }
+      const holes=buildRoundHoles(course.data, subIds, tee, greenType);
+      S.round={ id:uid(), date:$("nrDate").value||today, courseId, courseName:course.name,
+        tee, greenType:greens.length?greenType:null, subIds,
+        holes, records:{}, createdAt:Date.now(), updatedAt:Date.now() };
+      S.holeIdx=0; S.historyView=null; S.selType=null; S.pendingDrop=null;
+      await saveRound();
+      await store.setMeta("currentRoundId", S.round.id);
+      await store.setMeta("currentHole", 0);
+      closeSheet(); frameWhole(); refresh();
+      toast("ラウンド開始");
+    };
+  }
+  render();
+}
+/* ---- history ---- */
+function openHistory(){
+  const rounds=[...S.rounds].sort((a,b)=>b.createdAt-a.createdAt);
+  const rows=rounds.map(r=>{
+    const tot=r.holes.reduce((s,h,i)=>s+recordStats(r.records[i]).strokes,0);
+    const par=r.holes.reduce((s,h)=>s+h.par,0);
+    return `<div class="roundRow"><div class="grow"><b>${esc(r.courseName)}</b>
+      <small>${esc(r.date)}・${tot}打（PAR${par}）</small></div>
+      <button class="smallBtn" data-view="${r.id}">見る</button>
+      <button class="smallBtn del" data-delround="${r.id}">削除</button></div>`;
+  }).join("");
+  openSheet(`<button class="close" data-close>✕</button><h2>履歴</h2>
+    ${rows||`<p class="emptyNote">まだ記録がありません。</p>`}`);
+  $("sheet").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
+    const r=S.rounds.find(x=>x.id===b.dataset.view);
+    S.historyView={ round:r, holeIdx:0 };
+    closeSheet(); frameWhole(); refresh();
+    toast("履歴を表示中（メニューから戻れます）");
+    openHistoryDetailBar();
+  });
+  $("sheet").querySelectorAll("[data-delround]").forEach(b=>b.onclick=async()=>{
+    if (!confirm("このラウンド記録を削除しますか？")) return;
+    await store.delRound(b.dataset.delround);
+    S.rounds=S.rounds.filter(r=>r.id!==b.dataset.delround);
+    if (S.round?.id===b.dataset.delround) S.round=null;
+    openHistory(); refresh();
+  });
+}
+function openHistoryDetailBar(){
+  const r=S.historyView.round;
+  openSheet(`<button class="close" data-close>✕</button><h2>${esc(r.courseName)}</h2>
+    <div class="emptyNote">${esc(r.date)}・ホール切替はスワイプ／ホール表示タップ</div>
+    ${cardTable(r)}
+    <button class="primary" id="histClose">記録中のラウンドに戻る</button>`);
+  $("histClose").onclick=()=>{ S.historyView=null; closeSheet(); frameWhole(); refresh(); };
+}
+/* ---- backup ---- */
+function exportBackup(){
+  const payload={ app:"golf-score", version:1, exportedAt:new Date().toISOString(),
+    courses:S.courses, rounds:S.rounds };
+  const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`golf-score-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("バックアップを書き出しました");
+}
+async function importBackupFile(file){
+  let data;
+  try { data=JSON.parse(await file.text()); }
+  catch { toast("読み込めません：JSONファイルではありません"); return; }
+  if (data.app!=="golf-score" || !Array.isArray(data.courses) || !Array.isArray(data.rounds)){
+    toast("読み込めません：バックアップの形式が違います"); return;
+  }
+  if (!confirm(`バックアップを読み込みますか？\nコース${data.courses.length}件・記録${data.rounds.length}件（同じものは上書き）`)) return;
+  for (const c of data.courses){ if (!validateCourse(c.data)) await store.putCourse(c); }
+  for (const r of data.rounds){ if (r.id && Array.isArray(r.holes)) await store.putRound(r); }
+  await loadAll();
+  closeSheet(); frameWhole(); refresh();
+  toast("バックアップを読み込みました");
+}
+</script>
+<script>
+"use strict";
+/* ================= wiring & init ================= */
+async function loadAll(){
+  S.courses=(await store.allCourses()).sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+  S.rounds=await store.allRounds();
+  const curId=await store.getMeta("currentRoundId");
+  S.round=S.rounds.find(r=>r.id===curId)||null;
+  S.holeIdx=clamp((await store.getMeta("currentHole"))||0,0,Math.max((S.round?.holes.length||1)-1,0));
+}
+function buildStaticUI(){
+  $("chips").innerHTML=TYPES.map(t=>
+    `<button class="chip ${t.id==="pena1"?"pena":t.id==="ob"?"ob":t.id==="lost"?"lost":""}" data-type="${t.id}">${t.label}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>selectType(c.dataset.type));
+  $("puttNums").innerHTML=[0,1,2,3,4,5].map(n=>`<button class="puttNum" data-n="${n}">${n}</button>`).join("");
+  $("puttNums").querySelectorAll(".puttNum").forEach(b=>b.onclick=()=>puttsOnly(+b.dataset.n));
+  $("cupInBtn").onclick=()=>registerPutt(null,true);
+  $("holeBtn").onclick=openHoleSheet;
+  $("totalBtn").onclick=openScorecard;
+  $("menuBtn").onclick=()=>{
+    if (S.historyView){ openHistoryDetailBar(); return; }
+    openMenu();
+  };
+  $("cancelBtn").onclick=cancelFocus;
+  $("undoBtn").onclick=undo;
+  $("nextBtn").onclick=()=>goHole((S.historyView?S.historyView.holeIdx:S.holeIdx)+1);
+  $("viewBtn").onclick=()=>{
+    if (S.greenZoom){ frameWhole(); }
+    else if (onGreen(curRec())){ frameBallPin(); }
+    else { frameGreen(); }
+    refresh();
+  };
+  $("emptyImportBtn").onclick=()=>$("courseFile").click();
+  $("emptyBackupBtn").onclick=()=>$("backupFile").click();
+  $("courseFile").onchange=e=>{ if(e.target.files[0]) importCourseFile(e.target.files[0]); e.target.value=""; };
+  $("backupFile").onchange=e=>{ if(e.target.files[0]) importBackupFile(e.target.files[0]); e.target.value=""; };
+}
+(async function init(){
+  buildStaticUI();
+  resize();
+  try {
+    await loadAll();
+  } catch(err){
+    toast("保存データの読み込みに失敗しました");
+  }
+  if (S.courses.length && !S.round){
+    refresh();
+    openNewRound();
+  } else {
+    frameWhole(); refresh();
+  }
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
