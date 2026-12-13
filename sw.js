@@ -2,7 +2,7 @@
 // scores live in IndexedDB on the device and are never cached here).
 // Navigations are network-first so updates reach the home-screen app when
 // online, while the cached copy keeps it fully usable offline.
-const CACHE = "golf-score-v4";
+const CACHE = "golf-score-v5";
 const ASSETS = [
   "./",
   "index.html",

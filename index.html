@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<meta name="color-scheme" content="light" />
-<meta name="theme-color" content="#14532d" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#1d4d2c" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="ゴルフスコア" />
@@ -15,119 +15,155 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none; }
-  body { font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; background:#14532d; color:#123524; }
+  body { font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; background:#1d4d2c; color:#eaf5ec; }
   button { font-family:inherit; cursor:pointer; }
-  #app { position:relative; max-width:560px; margin:0 auto; height:100dvh; background:#2e7d46; box-shadow:0 0 40px rgba(0,0,0,.45); overflow:hidden; }
+  #app { position:relative; max-width:560px; margin:0 auto; height:100dvh; background:#2b6a3e; box-shadow:0 0 40px rgba(0,0,0,.45); overflow:hidden; }
   #map { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
-  /* top edge */
-  #topbar { position:absolute; top:0; left:0; right:0; display:flex; align-items:flex-start; gap:6px;
-    padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0; pointer-events:none; z-index:15; }
+  /* top edge: dark pills like the prototype */
+  #topbar { position:absolute; top:0; left:0; right:0; display:flex; align-items:center; gap:8px;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0; pointer-events:none; z-index:15; }
   #topbar > * { pointer-events:auto; }
-  .pill { border:none; border-radius:10px; padding:4px 8px; font-weight:800; font-size:13px; line-height:1.2; white-space:nowrap; }
-    background:rgba(13,59,36,.88); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); text-align:left; }
-  .pill small { display:block; font-size:10px; font-weight:600; opacity:.85; }
-  #holeBtn { background:#f5c542; color:#3a2a00; }
-  #totalBtn { margin-left:auto; text-align:center; }
-  #menuBtn { font-size:16px; padding:5px 10px; }
-  #guidePill { position:absolute; top:calc(env(safe-area-inset-top,0px) + 52px); left:50%; transform:translateX(-50%);
-    z-index:6; display:none; background:rgba(255,255,255,.95); color:#14532d; border-radius:999px;
-    padding:7px 16px; font-size:14px; font-weight:800; box-shadow:0 2px 10px rgba(0,0,0,.3); white-space:nowrap; }
+  .pill { border:1px solid rgba(255,255,255,.07); border-radius:999px; height:56px; padding:0 18px;
+    font-weight:700; font-size:15px; line-height:1.15; white-space:nowrap;
+    background:rgba(6,34,19,.92); color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  #holePill { display:flex; align-items:center; gap:2px; height:56px; padding:4px 14px 4px 5px; flex:0 1 auto; min-width:0;
+    border:1px solid rgba(255,255,255,.07); border-radius:999px;
+    background:rgba(6,34,19,.92); box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  #prevBtn { border:none; width:40px; height:40px; border-radius:50%; flex:none;
+    background:rgba(255,255,255,.08); color:#cfe3d4; font-size:24px; line-height:1; padding:0 0 3px; }
+  #holeBtn { border:none; background:none; color:#fff; text-align:left; padding:0 0 0 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #holeBtn .holeNo { font-size:21px; font-weight:800; letter-spacing:.01em; }
+  #holeBtn .holeMeta { font-size:13.5px; font-weight:600; color:#e6f2e9; }
+  #holeBtn .caret { font-size:10px; color:#bcd8c2; }
+  #holeBtn small { display:block; font-size:10px; font-weight:600; color:#a9cbb2; line-height:1.1; }
+  #totalBtn { margin-left:auto; letter-spacing:.05em; padding:0 14px; font-size:14px; flex:none; }
+  #totalBtn .totalNum { font-size:17px; font-weight:800; margin-right:7px; }
+  #totalBtn small { font-size:12px; font-weight:700; color:#bcd8c2; letter-spacing:0; }
+  #menuBtn { width:52px; height:52px; padding:0; font-size:19px; flex:none; }
+  #guidePill { position:absolute; top:calc(env(safe-area-inset-top,0px) + 76px); left:50%; transform:translateX(-50%);
+    z-index:6; display:none; background:rgba(6,34,19,.94); color:#fff; border:1px solid rgba(255,255,255,.1);
+    border-radius:999px; padding:8px 18px; font-size:14px; font-weight:800;
+    box-shadow:0 4px 14px rgba(0,0,0,.35); white-space:nowrap; }
   #guidePill.on { display:block; }
-  #historyBar { position:absolute; top:calc(env(safe-area-inset-top,0px) + 52px); left:8px; z-index:6; display:none;
-    align-items:center; gap:8px; background:rgba(13,59,36,.92); color:#fff; border-radius:999px;
-    padding:6px 8px 6px 14px; font-size:13px; font-weight:800; box-shadow:0 2px 10px rgba(0,0,0,.3); }
+  #historyBar { position:absolute; top:calc(env(safe-area-inset-top,0px) + 76px); left:10px; z-index:6; display:none;
+    align-items:center; gap:8px; background:rgba(6,34,19,.94); color:#fff; border-radius:999px;
+    padding:6px 8px 6px 14px; font-size:13px; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,.35); }
   #historyBar.on { display:flex; }
-  #historyBar button { border:none; border-radius:999px; padding:6px 12px; font-weight:800; font-size:13px; background:#fff; color:#14532d; }
+  #historyBar button { border:none; border-radius:999px; padding:7px 13px; font-weight:800; font-size:13px; background:#35b263; color:#fff; }
   /* focus mode */
-  #focusFrame { position:absolute; inset:6px; border:3px solid #f5c542; border-radius:18px; pointer-events:none; z-index:4;
+  #focusFrame { position:absolute; inset:6px; border:3px solid #7fe08e; border-radius:22px; pointer-events:none; z-index:4;
     opacity:0; transition:opacity .15s; }
   #focusFrame.on { opacity:1; animation:frameblink 1s ease-in-out infinite; }
   @keyframes frameblink { 0%,100%{ opacity:1; } 50%{ opacity:.25; } }
-  #cancelBtn { position:absolute; top:calc(env(safe-area-inset-top,0px) + 64px); right:8px; z-index:6; display:none;
-    border:none; border-radius:999px; padding:8px 14px; font-weight:800; font-size:14px; background:#fff; color:#b91c1c;
-    box-shadow:0 2px 8px rgba(0,0,0,.3); }
-  /* dock */
-  #dock { position:absolute; left:0; right:0; bottom:0; z-index:5; padding:4px 8px calc(env(safe-area-inset-bottom,0px) + 6px);
-    background:linear-gradient(180deg, rgba(13,59,36,0), rgba(13,59,36,.88) 30%); transition:transform .2s, opacity .2s; }
+  #cancelBtn { position:absolute; top:calc(env(safe-area-inset-top,0px) + 76px); right:10px; z-index:6; display:none;
+    border:1px solid rgba(255,255,255,.1); border-radius:999px; padding:9px 16px; font-weight:800; font-size:14px;
+    background:rgba(6,34,19,.94); color:#ffb4a2; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  /* dock: dark rounded panel like the prototype */
+  #dock { position:absolute; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom,0px) + 8px); z-index:5;
+    padding:10px; background:rgba(6,34,19,.94); border:1px solid rgba(255,255,255,.06);
+    border-radius:26px; box-shadow:0 8px 24px rgba(0,0,0,.4); transition:transform .2s, opacity .2s; }
   #dock.retreat { transform:translateY(120%); opacity:0; pointer-events:none; }
   #dock.hidden { display:none; }
-  #chips { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:2px 0; }
-  .chip { border:2px solid rgba(255,255,255,.35); background:rgba(255,255,255,.14); color:#fff;
-    border-radius:999px; padding:6px 1px; font-size:clamp(12px,3.4vw,14px); letter-spacing:-.02em; font-weight:800; white-space:nowrap; }
-  .chip.sel { background:#f5c542; color:#3a2a00; border-color:#f5c542; }
+  #chips { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .chip { display:flex; align-items:center; justify-content:center; gap:5px; border:none;
+    background:#31473a; color:#fff; border-radius:16px; height:52px; padding:0 2px;
+    font-size:clamp(12.5px,3.5vw,14px); letter-spacing:-.04em; font-weight:700; white-space:nowrap; }
+  .chip .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .chip.sel { background:#35b263; box-shadow:inset 0 0 0 2px rgba(255,255,255,.65); }
   .chip.disabled { opacity:.35; }
-  .chip.pena { border-color:rgba(147,197,253,.7); } .chip.ob { border-color:rgba(252,165,165,.8); }
-  .chip.lost { border-color:rgba(216,180,254,.8); }
   #chips.flash .chip { animation:chipflash .5s ease 2; }
-  @keyframes chipflash { 50% { background:#f5c542; color:#3a2a00; } }
-  #dockRow { display:flex; gap:6px; margin-top:3px; }
-  #nextBtn { flex:1; border:none; border-radius:12px; padding:8px; font-size:15px; font-weight:800; background:#fff; color:#14532d; }
-  #edgeBtns { position:absolute; right:8px; bottom:calc(env(safe-area-inset-bottom,0px) + 138px); z-index:5;
-    display:flex; flex-direction:column; gap:6px; }
-  #edgeBtns button { border:none; border-radius:999px; min-width:52px; padding:9px 10px; font-size:13px; font-weight:800;
-    background:rgba(13,59,36,.85); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); }
-  /* putt panel */
+  @keyframes chipflash { 50% { background:#35b263; } }
+  #dockRow { display:flex; margin-top:8px; }
+  #nextBtn { flex:1; border:none; border-radius:16px; height:54px; font-size:17px; font-weight:800;
+    background:linear-gradient(180deg,#3cb96a,#2ea85c); color:#fff; }
+  /* small, unobtrusive edge buttons (not in the prototype main view) */
+  #edgeBtns { position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 206px); z-index:5;
+    display:flex; gap:6px; }
+  #edgeBtns button { border:none; border-radius:999px; height:34px; padding:0 13px; font-size:12px; font-weight:700;
+    background:rgba(6,34,19,.55); color:#d9ecdd; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  /* putt panel: same dark panel tone */
   #puttPanel { position:absolute; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom,0px) + 8px); z-index:5;
-    background:rgba(255,255,255,.95); border-radius:16px; padding:10px 12px; box-shadow:0 4px 16px rgba(0,0,0,.3); display:none; }
+    background:rgba(6,34,19,.95); border:1px solid rgba(255,255,255,.06); border-radius:26px;
+    padding:14px; box-shadow:0 8px 24px rgba(0,0,0,.4); display:none; }
   #puttPanel.on { display:block; }
   #puttPanel .row { display:flex; align-items:center; gap:6px; }
-  #puttPanel .lbl { font-size:14px; font-weight:800; color:#14532d; margin-right:auto; }
-  #puttPanel .mini { border:none; border-radius:999px; padding:7px 12px; font-size:13px; font-weight:800; background:#e6f2e9; color:#14532d; }
-  .puttNum { flex:1; border:2px solid #14532d; background:#fff; color:#14532d; border-radius:10px; padding:9px 0; font-size:16px; font-weight:800; }
-  .puttNum small { display:block; font-size:10px; font-weight:700; color:#5b7263; line-height:1; }
-  #cupInBtn { width:100%; margin-top:8px; border:none; border-radius:10px; padding:11px; font-size:16px; font-weight:800; background:#14532d; color:#fff; }
-  /* sheets */
-  .sheetWrap { position:absolute; inset:0; z-index:20; background:rgba(0,0,0,.45); display:none; align-items:flex-end; }
+  #puttPanel .lbl { font-size:15px; font-weight:800; color:#fff; margin-right:auto; }
+  #puttPanel .mini { border:none; border-radius:999px; padding:7px 13px; font-size:13px; font-weight:700;
+    background:rgba(255,255,255,.12); color:#e6f2e9; }
+  .puttNum { flex:1; border:none; background:#31473a; color:#fff; border-radius:14px; height:52px;
+    font-size:17px; font-weight:800; }
+  .puttNum small { display:block; font-size:10px; font-weight:700; color:#bcd8c2; line-height:1.1; }
+  #cupInBtn { width:100%; margin-top:8px; border:none; border-radius:16px; height:54px; font-size:17px;
+    font-weight:800; background:linear-gradient(180deg,#3cb96a,#2ea85c); color:#fff; }
+  /* sheets: dark green tone throughout */
+  .sheetWrap { position:absolute; inset:0; z-index:20; background:rgba(0,0,0,.5); display:none; align-items:flex-end; }
   .sheetWrap.on { display:flex; }
-  .sheet { background:#fff; width:100%; max-height:86dvh; overflow-y:auto; border-radius:20px 20px 0 0;
-    padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px); }
-  .sheet h2 { margin:0 0 12px; font-size:18px; color:#14532d; }
-  .sheet .close { float:right; border:none; background:#eef4ef; border-radius:999px; width:32px; height:32px; font-size:16px; font-weight:800; color:#14532d; }
-  .menuItem { display:block; width:100%; text-align:left; border:none; background:#f2f7f3; border-radius:12px;
-    padding:14px; font-size:16px; font-weight:700; color:#123524; margin-bottom:8px; }
-  .menuItem small { display:block; font-size:12px; font-weight:600; color:#5b7263; margin-top:2px; }
-  .danger { color:#b91c1c !important; }
-  table.card { width:100%; border-collapse:collapse; font-size:14px; }
-  table.card th, table.card td { border:1px solid #d7e5da; padding:6px 4px; text-align:center; }
-  table.card th { background:#14532d; color:#fff; }
-  table.card td.cur { background:#fff7d6; font-weight:800; }
+  .sheet { background:#0d3520; color:#eaf5ec; width:100%; max-height:86dvh; overflow-y:auto;
+    border-radius:28px 28px 0 0; border-top:1px solid rgba(255,255,255,.08);
+    padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px); }
+  .sheet h2 { margin:0 0 14px; font-size:18px; color:#fff; }
+  .sheet .close { float:right; border:none; background:rgba(255,255,255,.12); border-radius:50%;
+    width:34px; height:34px; font-size:15px; font-weight:800; color:#e6f2e9; }
+  .menuItem { display:block; width:100%; text-align:left; border:none; background:rgba(255,255,255,.08);
+    border-radius:16px; padding:15px; font-size:16px; font-weight:700; color:#fff; margin-bottom:8px; }
+  .menuItem small { display:block; font-size:12px; font-weight:600; color:#a9cbb2; margin-top:2px; }
+  .danger { color:#ffb4a2 !important; }
+  table.card { width:100%; border-collapse:collapse; font-size:14px; color:#eaf5ec; }
+  table.card th, table.card td { border:1px solid rgba(255,255,255,.16); padding:6px 4px; text-align:center; }
+  table.card th { background:rgba(0,0,0,.35); color:#fff; }
+  table.card td.cur { background:rgba(53,178,99,.4); font-weight:800; }
   .holeGrid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
-  .holeGrid button { border:2px solid #d7e5da; background:#fff; border-radius:10px; padding:9px 0; font-weight:800; font-size:15px; color:#14532d; }
-  .holeGrid button.cur { background:#f5c542; border-color:#f5c542; color:#3a2a00; }
-  .holeGrid button.done { background:#e6f2e9; }
+  .holeGrid button { border:none; background:#31473a; border-radius:14px; padding:10px 0;
+    font-weight:800; font-size:15px; color:#fff; }
+  .holeGrid button.cur { background:#35b263; }
+  .holeGrid button.done { background:rgba(53,178,99,.3); }
   .field { margin-bottom:12px; }
-  .field label { display:block; font-size:13px; font-weight:800; color:#14532d; margin-bottom:5px; }
-  .field select, .field input { width:100%; padding:11px; font-size:16px; border:2px solid #d7e5da; border-radius:10px; background:#fff; }
+  .field label { display:block; font-size:13px; font-weight:800; color:#cfe3d4; margin-bottom:5px; }
+  .field select, .field input { width:100%; padding:11px; font-size:16px; color:#fff;
+    border:1px solid rgba(255,255,255,.2); border-radius:12px; background:rgba(255,255,255,.1); color-scheme:dark; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
-  .seg button { flex:1 1 auto; border:2px solid #d7e5da; background:#fff; border-radius:10px; padding:10px 8px; font-weight:800; font-size:15px; color:#14532d; }
-  .seg button.sel { background:#14532d; color:#fff; border-color:#14532d; }
-  .primary { width:100%; border:none; border-radius:12px; padding:14px; font-size:17px; font-weight:800; background:#14532d; color:#fff; margin-top:6px; }
-  .ghost { width:100%; border:2px solid #d7e5da; border-radius:12px; padding:12px; font-size:15px; font-weight:800; background:#fff; color:#14532d; margin-top:8px; }
-  .courseRow, .roundRow { display:flex; align-items:center; gap:8px; background:#f2f7f3; border-radius:12px; padding:12px; margin-bottom:8px; }
+  .seg button { flex:1 1 auto; border:none; background:#31473a; border-radius:14px; padding:11px 8px;
+    font-weight:700; font-size:15px; color:#fff; }
+  .seg button.sel { background:#35b263; }
+  .primary { width:100%; border:none; border-radius:16px; padding:15px; font-size:17px; font-weight:800;
+    background:linear-gradient(180deg,#3cb96a,#2ea85c); color:#fff; margin-top:6px; }
+  .ghost { width:100%; border:1px solid rgba(255,255,255,.35); border-radius:16px; padding:13px;
+    font-size:15px; font-weight:800; background:none; color:#e6f2e9; margin-top:8px; }
+  .courseRow, .roundRow { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.08);
+    border-radius:16px; padding:12px; margin-bottom:8px; }
   .courseRow .grow, .roundRow .grow { flex:1; min-width:0; }
-  .courseRow b, .roundRow b { font-size:15px; }
-  .courseRow small, .roundRow small { display:block; color:#5b7263; font-size:12px; }
-  .smallBtn { border:none; border-radius:9px; padding:8px 11px; font-weight:800; font-size:13px; background:#14532d; color:#fff; }
-  .smallBtn.del { background:#fee2e2; color:#b91c1c; }
-  .emptyNote { color:#5b7263; font-size:14px; line-height:1.6; }
+  .courseRow b, .roundRow b { font-size:15px; color:#fff; }
+  .courseRow small, .roundRow small { display:block; color:#a9cbb2; font-size:12px; }
+  .smallBtn { border:none; border-radius:10px; padding:8px 12px; font-weight:800; font-size:13px;
+    background:#35b263; color:#fff; }
+  .smallBtn.del { background:rgba(220,38,38,.28); color:#ffb4a2; }
+  .emptyNote { color:#a9cbb2; font-size:14px; line-height:1.6; }
   /* empty state */
   #emptyState { position:absolute; inset:0; z-index:10; display:none; align-items:center; justify-content:center; padding:24px;
-    background:linear-gradient(160deg,#0d3b24,#14532d); }
+    background:linear-gradient(160deg,#1d4d2c,#27613a); }
   #emptyState.on { display:flex; }
-  #emptyState .card { background:#fff; border-radius:20px; padding:24px 20px; text-align:center; max-width:360px; width:100%; }
-  #emptyState h1 { font-size:21px; color:#14532d; margin:0 0 10px; }
-  #emptyState p { font-size:14px; line-height:1.7; color:#3c5546; margin:0 0 16px; }
-  #toast { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 150px); transform:translateX(-50%) translateY(20px);
-    background:rgba(18,53,36,.94); color:#fff; border-radius:999px; padding:10px 18px; font-size:14px; font-weight:700;
-    opacity:0; pointer-events:none; transition:.25s; z-index:30; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis; }
+  #emptyState .card { background:rgba(6,34,19,.94); border:1px solid rgba(255,255,255,.08);
+    border-radius:26px; padding:26px 20px; text-align:center; max-width:360px; width:100%;
+    box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  #emptyState h1 { font-size:21px; color:#fff; margin:0 0 10px; }
+  #emptyState p { font-size:14px; line-height:1.7; color:#cfe3d4; margin:0 0 16px; }
+  #toast { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 216px);
+    transform:translateX(-50%) translateY(20px);
+    background:rgba(6,34,19,.95); color:#fff; border:1px solid rgba(255,255,255,.12);
+    border-radius:999px; padding:10px 18px; font-size:14px; font-weight:700;
+    opacity:0; pointer-events:none; transition:.25s; z-index:30; white-space:nowrap;
+    max-width:92%; overflow:hidden; text-overflow:ellipsis; box-shadow:0 4px 14px rgba(0,0,0,.35); }
   #toast.on { opacity:1; transform:translateX(-50%); }
   .penSheetBtns { display:flex; flex-direction:column; gap:8px; }
-  .penSheetBtns button { border:2px solid #14532d; background:#fff; color:#14532d; border-radius:12px; padding:14px; font-size:16px; font-weight:800; text-align:left; }
-  .penSheetBtns button small { display:block; font-size:12px; color:#5b7263; margin-top:2px; }
-  .shotRow { display:flex; align-items:center; gap:8px; background:#f2f7f3; border-radius:12px; padding:10px 12px; margin-bottom:8px; }
-  .shotRow .no { font-weight:800; color:#14532d; min-width:44px; }
-  .shotRow select { flex:1; min-width:0; padding:8px; font-size:15px; border:2px solid #d7e5da; border-radius:9px; background:#fff; }
-  .shotRow small { display:block; color:#5b7263; font-size:12px; }
+  .penSheetBtns button { border:none; background:#31473a; color:#fff; border-radius:16px;
+    padding:15px; font-size:16px; font-weight:800; text-align:left; }
+  .penSheetBtns button small { display:block; font-size:12px; color:#a9cbb2; margin-top:2px; }
+  .shotRow { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.08);
+    border-radius:16px; padding:10px 12px; margin-bottom:8px; }
+  .shotRow .no { font-weight:800; color:#fff; min-width:44px; }
+  .shotRow select { flex:1; min-width:0; padding:8px; font-size:15px; color:#fff;
+    border:1px solid rgba(255,255,255,.2); border-radius:10px; background:#31473a; color-scheme:dark; }
+  .shotRow small { display:block; color:#a9cbb2; font-size:12px; }
 </style>
 </head>
 <body>
@@ -135,8 +171,11 @@
   <canvas id="map"></canvas>
   <div id="focusFrame"></div>
   <div id="topbar">
-    <button class="pill" id="holeBtn">-<small>-</small></button>
-    <button class="pill" id="totalBtn">-<small>合計</small></button>
+    <div id="holePill">
+      <button id="prevBtn" aria-label="前のホール">‹</button>
+      <button id="holeBtn">-</button>
+    </div>
+    <button class="pill" id="totalBtn">− TOTAL</button>
     <button class="pill" id="menuBtn" aria-label="メニュー">☰</button>
   </div>
   <button id="cancelBtn">✕ やめる</button>
@@ -156,7 +195,7 @@
   <div id="dock">
     <div id="chips"></div>
     <div id="dockRow">
-      <button id="nextBtn">次のホール →</button>
+      <button id="nextBtn">次のホール ›</button>
     </div>
   </div>
   <div id="emptyState"><div class="card">
@@ -425,7 +464,7 @@ function boundsOf(hole){
 }
 function fitScale(hole){
   const b=boundsOf(hole), pad=40;
-  return Math.min(W/(b.maxX-b.minX+pad*2), Math.max(H-250,200)/(b.maxY-b.minY+pad*2));
+  return Math.min(W/(b.maxX-b.minX+pad*2), Math.max(H-300,200)/(b.maxY-b.minY+pad*2));
 }
 function frameWhole(){
   const e=curHoleEntry(); if(!e) return;
@@ -455,10 +494,10 @@ function frameBallPin(){
   S.view={ cx:(ball[0]+pin[0])/2, cy:(ball[1]+pin[1])/2, scale:want };
   S.greenZoom=true; S.manualView=false;
 }
-const centreY = ()=>H/2-26; // keep the hole clear of the bottom dock
+const centreY = ()=>H/2-42; // keep the hole clear of the bottom dock
 const toScreen = p=>[ (p[0]-S.view.cx)*S.view.scale + W/2, (p[1]-S.view.cy)*S.view.scale + centreY() ];
 const toWorld = p=>[ (p[0]-W/2)/S.view.scale + S.view.cx, (p[1]-centreY())/S.view.scale + S.view.cy ];
-function cupRadiusPx(){ return clamp(1.9*S.view.scale+5.5, 8, 32.5); }
+function cupRadiusPx(){ return clamp(1.9*S.view.scale+3.5, 5, 32.5); }
 </script>
 <script>
 "use strict";
@@ -491,7 +530,7 @@ function draw(){
   if (!W) return;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const grad=ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,"#35794a"); grad.addColorStop(1,"#2a6b3f");
+  grad.addColorStop(0,"#337245"); grad.addColorStop(1,"#27613a");
   ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
   const e=curHoleEntry(), r=curRound();
   if (!e){ return; }
@@ -506,9 +545,9 @@ function draw(){
   if (hole.fairway?.polygon){
     ctx.globalAlpha=alphaFor("fairway");
     smoothPath(hole.fairway.polygon);
-    ctx.fillStyle = highlight("fairway") ? "#8fe3a0" : "#63c978"; ctx.fill();
+    ctx.fillStyle = highlight("fairway") ? "#8fe3a0" : "#5fbf72"; ctx.fill();
     ctx.save(); ctx.clip();
-    ctx.fillStyle="rgba(255,255,255,.10)";
+    ctx.fillStyle="rgba(255,255,255,.07)";
     // Mowing stripes anchored to world coordinates so they don't slide on zoom/pan.
     const wStep=26;
     const topWorld=toWorld([0,0])[1], botWorld=toWorld([0,H])[1];
@@ -518,8 +557,29 @@ function draw(){
     }
     ctx.restore();
     smoothPath(hole.fairway.polygon);
-    ctx.strokeStyle="rgba(20,83,45,.35)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle="rgba(20,83,45,.25)"; ctx.lineWidth=2; ctx.stroke();
     ctx.globalAlpha=1;
+  }
+  // distance rings from the pin (100/150/200y), like the prototype
+  if (S.view.scale < 1.6){
+    const pinC=pinOf(hole, r.greenType), pinS=toScreen(pinC);
+    const teeP=hole.tee||[500,900];
+    const axis=Math.atan2(teeP[1]-pinC[1], teeP[0]-pinC[0]) + 0.30;
+    ctx.save();
+    ctx.strokeStyle="rgba(255,255,255,.45)"; ctx.lineWidth=1.6; ctx.setLineDash([7,7]);
+    ctx.font="700 15px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    for (const yd of [100,150,200]){
+      if (e.yardage && yd >= e.yardage) continue;
+      const rr = yd / yardsPerUnit(hole) * S.view.scale;
+      ctx.setLineDash([7,7]);
+      ctx.beginPath(); ctx.arc(pinS[0], pinS[1], rr, 0, Math.PI*2); ctx.stroke();
+      const lx=pinS[0]+Math.cos(axis)*rr, ly=pinS[1]+Math.sin(axis)*rr;
+      ctx.save(); ctx.setLineDash([]);
+      ctx.shadowColor="rgba(10,50,26,.8)"; ctx.shadowBlur=4;
+      ctx.fillStyle="rgba(255,255,255,.88)"; ctx.fillText(String(yd), lx, ly);
+      ctx.restore();
+    }
+    ctx.restore();
   }
   // ponds
   for (const p of hole.ponds||[]){
@@ -535,8 +595,11 @@ function draw(){
     const el=ellipseOf(b.polygon), c=toScreen([el.cx,el.cy]);
     ctx.beginPath();
     ctx.ellipse(c[0],c[1],el.rx*S.view.scale,el.ry*S.view.scale,el.ang,0,Math.PI*2);
-    ctx.fillStyle = highlight("bunker") ? "#fff3c4" : "#f2dfae"; ctx.fill();
-    ctx.strokeStyle="rgba(160,125,60,.55)"; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle = highlight("bunker") ? "#fff3c4" : "#f3e2b3"; ctx.fill();
+    ctx.strokeStyle="rgba(190,155,90,.8)"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(c[0],c[1],el.rx*S.view.scale*0.72,el.ry*S.view.scale*0.72,el.ang,0,Math.PI*2);
+    ctx.strokeStyle="rgba(190,155,90,.45)"; ctx.lineWidth=1.2; ctx.stroke();
     ctx.globalAlpha=1;
   }
   // greens
@@ -544,9 +607,12 @@ function draw(){
     const selected = g===greenOf(hole, r.greenType);
     ctx.globalAlpha=alphaFor("green");
     smoothPath(g.polygon);
-    ctx.fillStyle = highlight("green") && selected ? "#b6f5c0" : selected ? "#7fe08e" : "#57b06a";
+    ctx.fillStyle = highlight("green") && selected ? "#b6f5c0" : selected ? "#93e6a3" : "#6fbf7d";
     ctx.fill();
-    ctx.strokeStyle="rgba(20,83,45,.5)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle="rgba(20,83,45,.4)"; ctx.lineWidth=2; ctx.stroke();
+    const cen=g.center||[500,100];
+    smoothPath(g.polygon.map(p=>[cen[0]+(p[0]-cen[0])*0.8, cen[1]+(p[1]-cen[1])*0.8]));
+    ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.lineWidth=1.6; ctx.stroke();
     ctx.globalAlpha=1;
   }
   // tee
@@ -558,7 +624,7 @@ function draw(){
   const pin=pinOf(hole, r.greenType), ps=toScreen(pin), cr=cupRadiusPx();
   ctx.beginPath(); ctx.arc(ps[0],ps[1],cr,0,Math.PI*2);
   ctx.fillStyle="#111"; ctx.fill(); ctx.lineWidth=Math.max(cr*0.22,2); ctx.strokeStyle="#fff"; ctx.stroke();
-  const flagH=clamp(46*S.view.scale,26,74);
+  const flagH=clamp(40*S.view.scale,24,68);
   ctx.beginPath(); ctx.moveTo(ps[0],ps[1]); ctx.lineTo(ps[0],ps[1]-flagH);
   ctx.strokeStyle="#fff"; ctx.lineWidth=2.4; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(ps[0],ps[1]-flagH);
@@ -655,13 +721,13 @@ function refresh(){
     // Current hole's strokes + next stroke number live in the hole card (9,10).
     const curInfo = rec.holed ? `${st.strokes}打で終了`
       : st.started ? `現在${st.strokes}打・次は${st.strokes+1}打目` : `次は1打目`;
-    $("holeBtn").innerHTML = `${e.number}H PAR${e.par}${e.yardage?`・${e.yardage}Y`:""}${subTag}<small>${curInfo}</small>`;
+    $("holeBtn").innerHTML = `<span class="holeNo">${e.number}H</span> <span class="holeMeta">PAR ${e.par}${e.yardage?`・${e.yardage}y`:""}${subTag}</span> <span class="caret">▾</span><small>${curInfo}</small>`;
     // Total and +/- share one basis: holed-out holes only (9).
     let holedStrokes=0, holedPar=0;
     r.holes.forEach((hh,i)=>{ const x=recordStats(r.records[i]);
       if (x.holed){ holedStrokes+=x.strokes; holedPar+=hh.par; } });
     const diff=holedStrokes-holedPar;
-    $("totalBtn").innerHTML = `${holedPar?holedStrokes:"-"}<small>合計${holedPar?` (${diff>0?"+":""}${diff})`:""}</small>`;
+    $("totalBtn").innerHTML = `<span class="totalNum">${holedPar?holedStrokes:"−"}</span>TOTAL${holedPar?` <small>(${diff>0?"+":""}${diff})</small>`:""}`;
     // No status/remaining pill (removed in the prototype). Distance and
     // next-stroke number appear in the putt panel once on the green.
     const showPutt = onGreen(rec) && !S.selType && !S.pendingDrop && !S.historyView;
@@ -691,7 +757,7 @@ function refresh(){
   ff.classList.toggle("on", focusing);
   ff.style.borderColor = S.pendingDrop ? "#facc15"
     : S.selType==="ob" ? "#ef4444" : S.selType==="lost" ? "#c084fc"
-    : S.selType==="pena1" ? "#60a5fa" : "#f5c542";
+    : S.selType==="pena1" ? "#60a5fa" : "#7fe08e";
   $("cancelBtn").style.display = focusing ? "block" : "none";
   $("cancelBtn").textContent = S.pendingDrop ? "✕ 処理選択に戻る" : "✕ やめる";
   const gp=$("guidePill");
@@ -1247,8 +1313,10 @@ async function loadAll(){
   S.holeIdx=clamp((await store.getMeta("currentHole"))||0,0,Math.max((S.round?.holes.length||1)-1,0));
 }
 function buildStaticUI(){
+  const DOT={fairway:"#57c96e",rough:"#2e7d46",bunker:"#e8c96a",green:"#8fe3a0",
+    pena1:"#4da3d8",ob:"#e05252",lost:"#a678e0",other:"#b9c4bb"};
   $("chips").innerHTML=TYPES.map(t=>
-    `<button class="chip ${t.id==="pena1"?"pena":t.id==="ob"?"ob":t.id==="lost"?"lost":""}" data-type="${t.id}">${t.label}</button>`).join("");
+    `<button class="chip" data-type="${t.id}"><span class="dot" style="background:${DOT[t.id]}"></span>${t.label}</button>`).join("");
   $("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>selectType(c.dataset.type));
   $("puttNums").innerHTML=[0,1,2,3,4,5].map(n=>`<button class="puttNum" data-n="${n}">${n}${n===0?"<small>パットなし</small>":""}</button>`).join("");
   $("puttNums").querySelectorAll(".puttNum").forEach(b=>b.onclick=()=>puttsOnly(+b.dataset.n));
@@ -1259,6 +1327,7 @@ function buildStaticUI(){
     refresh();
   };
   $("holeBtn").onclick=openHoleSheet;
+  $("prevBtn").onclick=()=>goHole((S.historyView?S.historyView.holeIdx:S.holeIdx)-1);
   $("totalBtn").onclick=openScorecard;
   $("menuBtn").onclick=openMenu;
   $("historyBackBtn").onclick=()=>{
