@@ -467,30 +467,81 @@ function focusGuideText(){
 
 /* ================= view / framing ================= */
 function boundsOf(hole){
-  if (hole.bounds) return hole.bounds;
+  // Union of the stored bounds with the actual geometry, so the tee and
+  // the green can never fall outside the whole-hole framing even if the
+  // stored bounds are tighter than the polygons.
   let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
   const eat=p=>{minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);};
+  if (hole.bounds){ eat([hole.bounds.minX,hole.bounds.minY]); eat([hole.bounds.maxX,hole.bounds.maxY]); }
   (hole.fairway?.polygon||[]).forEach(eat);
   (hole.greens||[]).forEach(g=>g.polygon.forEach(eat));
   eat(hole.tee||[500,900]);
   return {minX,minY,maxX,maxY};
 }
 /* Visible map band: between the top pills and the bottom dock / putt panel.
-   Whole-hole framing fits inside this band so the tee and the green are
-   never hidden behind the UI (Sato, 2026-12-16). */
+   Measured from the real element rectangles, so the iPhone safe-area
+   insets are included by construction. (v8 estimated the bottom from
+   offsetHeight alone and missed the safe-area inset, so the tee slid
+   behind the dock on device.) Heights of panels that are currently
+   hidden are cached from when they were last visible, because framing
+   is often decided just before refresh() shows/hides them. */
+const measuredUI={ dockH:196, puttH:196, safeTop:0, safeBottom:0 };
 function visibleRect(mode="dock"){
-  const topEl=$("topbar");
-  let top=(topEl?topEl.offsetTop+topEl.offsetHeight:64)+10;
-  let bottomH=0;
-  if (mode==="putt") bottomH=($("puttPanel").offsetHeight||196)+16;
-  else if (mode==="dock") bottomH=($("dock").offsetHeight||200)+16;
-  else if (mode==="focus"){ top+=58; bottomH=18; } // guide pill + cancel btn; dock retreated
-  else bottomH=16;
-  return { x:10, y:top, w:Math.max(W-20,50), h:Math.max(H-top-bottomH,120) };
+  const appR=$("app").getBoundingClientRect();
+  const rel=r=>({ top:r.top-appR.top, bottom:r.bottom-appR.top, height:r.height });
+  const pill=rel($("holePill").getBoundingClientRect());
+  if (pill.height) measuredUI.safeTop=Math.max(0, pill.top-10);
+  const dockEl=$("dock"), puttEl=$("puttPanel");
+  const dockShown=!dockEl.classList.contains("hidden") && !dockEl.classList.contains("retreat");
+  const puttShown=puttEl.classList.contains("on");
+  if (dockShown){
+    const d=rel(dockEl.getBoundingClientRect());
+    if (d.height){ measuredUI.dockH=d.height; measuredUI.safeBottom=Math.max(0,H-8-d.bottom); }
+  }
+  if (puttShown){
+    const q=rel(puttEl.getBoundingClientRect());
+    if (q.height){ measuredUI.puttH=q.height; measuredUI.safeBottom=Math.max(0,H-8-q.bottom); }
+  }
+  let top=rel($("topbar").getBoundingClientRect()).bottom+10;
+  let bottomLimit;
+  if (mode==="focus"){
+    // Dock retreated; guide pill + cancel button sit under the topbar.
+    top=Math.max(top, measuredUI.safeTop+78+44+10);
+    bottomLimit=H-measuredUI.safeBottom-6;
+  } else if (mode==="putt"){
+    bottomLimit=puttShown ? rel(puttEl.getBoundingClientRect()).top-10
+                          : H-measuredUI.safeBottom-8-measuredUI.puttH-10;
+  } else { // dock: whichever bottom panel will be on screen
+    if (dockShown) bottomLimit=rel(dockEl.getBoundingClientRect()).top-10;
+    else if (puttShown) bottomLimit=rel(puttEl.getBoundingClientRect()).top-10;
+    else bottomLimit=H-measuredUI.safeBottom-8-measuredUI.dockH-10;
+  }
+  return { x:10, y:top, w:Math.max(W-20,50), h:Math.max(bottomLimit-top,120) };
+}
+function fairwayBounds(hole){
+  const poly=hole.fairway?.polygon||[];
+  if (!poly.length) return null;
+  const xs=poly.map(p=>p[0]), ys=poly.map(p=>p[1]);
+  return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+}
+/* Scale at which the whole fairway just fills the focus band. */
+function fairwayFitScale(hole){
+  const b=fairwayBounds(hole); if(!b) return null;
+  const v=visibleRect("focus"), pad=10;
+  return Math.min(v.w/(b.maxX-b.minX+pad*2), v.h/(b.maxY-b.minY+pad*2));
 }
 function fitScale(hole, mode="dock"){
-  const b=boundsOf(hole), pad=26, v=visibleRect(mode);
-  return Math.min(v.w/(b.maxX-b.minX+pad*2), v.h/(b.maxY-b.minY+pad*2));
+  const b=boundsOf(hole), pad=30, v=visibleRect(mode);
+  let scale=Math.min(v.w/(b.maxX-b.minX+pad*2), v.h/(b.maxY-b.minY+pad*2));
+  if (mode==="dock"){
+    // Guarantee the type-select zoom is felt even on long holes where
+    // the fairway nearly spans the hole: cap the whole-hole scale so
+    // the fairway framing is at least 1.45x closer. The whole hole
+    // still fits; it just gets a little more margin.
+    const fw=fairwayFitScale(hole);
+    if (fw) scale=Math.min(scale, fw/1.45);
+  }
+  return scale;
 }
 /* View that puts a world centre at the centre of the visible band. */
 function viewForCentre(centre, scale, mode="dock"){
@@ -502,14 +553,18 @@ function viewForCentre(centre, scale, mode="dock"){
 let viewAnim=null, hasFramed=false;
 const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function cancelViewAnim(){ if(viewAnim){ cancelAnimationFrame(viewAnim); viewAnim=null; } }
-function animateView(target, ms=620){
+function animateView(target, ms=820){
   cancelViewAnim();
-  if (!hasFramed || reducedMotion() || !W){ S.view={...target}; hasFramed=true; draw(); return; }
+  // Only the very first framing is instant. Every later camera move
+  // glides, even under prefers-reduced-motion: Sato asked for the
+  // グイーン zoom explicitly, and the reduced-motion shortcut made
+  // green/whole switches jump instantly on device (v8).
+  if (!hasFramed || !W){ S.view={...target}; hasFramed=true; draw(); return; }
   const from={...S.view}, t0=performance.now();
   const ls0=Math.log(from.scale), ls1=Math.log(target.scale);
   const step=now=>{
     const k=Math.min((now-t0)/ms,1);
-    const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2; // easeInOutCubic
+    const e=1-Math.pow(1-k,3); // easeOutCubic: moves at once, settles soft
     S.view={ cx:from.cx+(target.cx-from.cx)*e,
              cy:from.cy+(target.cy-from.cy)*e,
              scale:Math.exp(ls0+(ls1-ls0)*e) };
@@ -531,8 +586,9 @@ function greenScale(hole, greenType, mode="putt"){
   const xs=g.polygon.map(p=>p[0]), ys=g.polygon.map(p=>p[1]);
   const gw=Math.max(...xs)-Math.min(...xs), gh=Math.max(...ys)-Math.min(...ys);
   const v=visibleRect(mode);
-  // green spans ~80% of the visible width, inside the visible band
-  return clamp(Math.min((v.w*0.8)/gw, (v.h*0.92)/gh), fitScale(hole)*1.2, 14);
+  // Green fills much of the band but is capped: a narrow green must
+  // not blow up to fill the whole screen height (Sato, 2026-12-16).
+  return clamp(Math.min((v.w*0.72)/gw, (v.h*0.78)/gh), fitScale(hole)*1.2, 4.5);
 }
 function frameGreen(mode="dock"){
   const e=curHoleEntry(), r=curRound(); if(!e) return;
@@ -545,13 +601,9 @@ function frameGreen(mode="dock"){
    green instead (frameGreen), since the tap target is the green itself. */
 function frameFairway(){
   const e=curHoleEntry(); if(!e) return;
-  const poly=e.hole.fairway?.polygon||[];
-  if (!poly.length){ frameWhole(); return; }
-  const xs=poly.map(p=>p[0]), ys=poly.map(p=>p[1]);
-  const b={minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
-  const v=visibleRect("focus"), pad=16;
-  const scale=Math.min(v.w/(b.maxX-b.minX+pad*2), v.h/(b.maxY-b.minY+pad*2));
-  animateView(viewForCentre([(b.minX+b.maxX)/2,(b.minY+b.maxY)/2], scale, "focus"));
+  const b=fairwayBounds(e.hole);
+  if (!b){ frameWhole(); return; }
+  animateView(viewForCentre([(b.minX+b.maxX)/2,(b.minY+b.maxY)/2], fairwayFitScale(e.hole), "focus"));
   S.greenZoom=false; S.manualView=false;
 }
 function frameBallPin(){
@@ -559,7 +611,7 @@ function frameBallPin(){
   const pin=pinOf(e.hole, r.greenType), ball=ballPos(rec, e.hole);
   const d=dist(ball,pin), gs=greenScale(e.hole, r.greenType);
   const v=visibleRect("putt");
-  const want = clamp((Math.min(v.w,v.h)*0.8)/Math.max(d*1.7,34), gs, 14);
+  const want = clamp((Math.min(v.w,v.h)*0.8)/Math.max(d*1.7,34), gs, 7);
   animateView(viewForCentre([(ball[0]+pin[0])/2,(ball[1]+pin[1])/2], want, "putt"));
   S.greenZoom=true; S.manualView=false;
 }
@@ -1203,7 +1255,8 @@ function openMenu(){
     <button class="menuItem" id="mScore">スコアカード</button>
     <button class="menuItem" id="mShots">ショット記録<small>このホールのショットの削除・種類変更</small></button>
     <button class="menuItem" id="mBackup">バックアップ書き出し<small>記録＋コースを1つのJSONに</small></button>
-    <button class="menuItem" id="mRestore">バックアップ読み込み<small>機種変更・復元用</small></button>`);
+    <button class="menuItem" id="mRestore">バックアップ読み込み<small>機種変更・復元用</small></button>
+    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v9</p>`);
   $("mNew").onclick=openNewRound;
   $("mCourses").onclick=openCourseMgmt;
   $("mHistory").onclick=openHistory;
@@ -1475,7 +1528,21 @@ function buildStaticUI(){
     frameWhole(); refresh();
   }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
-    navigator.serviceWorker.register("sw.js").catch(()=>{});
+    // A resumed home-screen app does not navigate, so without this it
+    // keeps running the old version after an update is published
+    // (exactly what happened with v8). Check for a new worker on
+    // launch and on every resume, and reload once it takes over.
+    const hadController=!!navigator.serviceWorker.controller;
+    let reloading=false;
+    navigator.serviceWorker.addEventListener("controllerchange", ()=>{
+      if (hadController && !reloading){ reloading=true; location.reload(); }
+    });
+    navigator.serviceWorker.register("sw.js").then(reg=>{
+      reg.update().catch(()=>{});
+      document.addEventListener("visibilitychange", ()=>{
+        if (!document.hidden) reg.update().catch(()=>{});
+      });
+    }).catch(()=>{});
   }
 })();
 </script>
