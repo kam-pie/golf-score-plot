@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" fill="#14532d"/>
-<ellipse cx="256" cy="392" rx="222" ry="96" fill="#228b40"/>
+<rect width="512" height="512" fill="#0E3B24"/>
+<ellipse cx="256" cy="392" rx="222" ry="96" fill="#69C24E"/>
 <line x1="300" y1="96" x2="300" y2="404" stroke="#ffffff" stroke-width="10"/>
-<polygon points="300,96 452,148 300,200" fill="#dc2626"/>
+<polygon points="300,96 452,148 300,200" fill="#D7263D"/>
 <circle cx="300" cy="404" r="26" fill="#111111" stroke="#ffffff" stroke-width="8"/>
 <circle cx="150" cy="420" r="34" fill="#ffffff"/>
 <path d="M150 420 Q 220 300 292 396" fill="none" stroke="#f5c542" stroke-width="9" stroke-dasharray="2 22" stroke-linecap="round"/>

@@ -1,1 +1,1 @@
-{"background_color":"#14532d","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"name":"ゴルフスコア記録","orientation":"portrait","scope":".","short_name":"ゴルフスコア","start_url":".","theme_color":"#14532d"}
+{"background_color": "#0E3B24", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icon.svg", "type": "image/svg+xml"}], "name": "ゴルフスコア記録", "orientation": "portrait", "scope": ".", "short_name": "ゴルフスコア", "start_url": ".", "theme_color": "#0E3B24"}

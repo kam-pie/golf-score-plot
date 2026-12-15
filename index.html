@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#1d4d2c" />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#0E3B24" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="ゴルフスコア" />
@@ -13,157 +13,170 @@
 <link rel="apple-touch-icon" href="icon.svg" />
 <title>ゴルフスコア</title>
 <style>
+  /* ===== v7 redesign: scorecard & yardage book =====
+     Paper scorecard clipped to the cart, pencil ink, flag red.
+     Tokens: ink #0E3B24 / paper #F8FBF4 / flag #D7263D /
+     sand #E9D8A6 / rough shadow #1E5636 / fairway #69C24E */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none; }
-  body { font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; background:#1d4d2c; color:#eaf5ec; }
+  body { font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:#17452B; color:#0E3B24; font-variant-numeric:tabular-nums; }
   button { font-family:inherit; cursor:pointer; }
-  #app { position:relative; max-width:560px; margin:0 auto; height:100dvh; background:#2b6a3e; box-shadow:0 0 40px rgba(0,0,0,.45); overflow:hidden; }
+  button:focus-visible { outline:3px solid #D7263D; outline-offset:2px; }
+  #app { position:relative; max-width:560px; margin:0 auto; height:100dvh; background:#2B6A3E;
+    box-shadow:0 0 40px rgba(0,0,0,.45); overflow:hidden; }
   #map { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
-  /* top edge: dark pills like the prototype */
-  #topbar { position:absolute; top:0; left:0; right:0; display:flex; align-items:center; gap:8px;
+  /* top edge: paper scorecard tabs, hard printed shadow */
+  #topbar { position:absolute; top:0; left:0; right:0; display:flex; align-items:stretch; gap:8px;
     padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0; pointer-events:none; z-index:15; }
   #topbar > * { pointer-events:auto; }
-  .pill { border:1px solid rgba(255,255,255,.07); border-radius:999px; height:52px; padding:0 18px;
-    font-weight:700; font-size:15px; line-height:1.15; white-space:nowrap;
-    background:rgba(6,34,19,.92); color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.35); }
-  #holePill { display:flex; align-items:center; gap:2px; height:52px; padding:4px 14px 4px 5px; flex:0 1 auto; min-width:0;
-    border:1px solid rgba(255,255,255,.07); border-radius:999px;
-    background:rgba(6,34,19,.92); box-shadow:0 4px 14px rgba(0,0,0,.35); }
-  #prevBtn { border:none; width:40px; height:40px; border-radius:50%; flex:none;
-    background:rgba(255,255,255,.08); color:#cfe3d4; font-size:24px; line-height:1; padding:0 0 3px; }
-  #holeBtn { border:none; background:none; color:#fff; text-align:left; padding:0 0 0 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #holeBtn .holeNo { font-size:21px; font-weight:800; letter-spacing:.01em; }
-  #holeBtn .holeMeta { font-size:13.5px; font-weight:600; color:#e6f2e9; }
-  #holeBtn .caret { font-size:10px; color:#bcd8c2; }
-  #holeBtn small { display:block; font-size:10px; font-weight:600; color:#a9cbb2; line-height:1.1; }
-  #totalBtn { margin-left:auto; letter-spacing:.05em; padding:0 14px; font-size:14px; flex:none; }
-  #totalBtn .totalNum { font-size:17px; font-weight:800; margin-right:7px; }
-  #totalBtn small { font-size:12px; font-weight:700; color:#bcd8c2; letter-spacing:0; }
-  #menuBtn { width:50px; height:50px; padding:0; font-size:19px; flex:none; }
-  #guidePill { position:absolute; top:calc(env(safe-area-inset-top,0px) + 76px); left:50%; transform:translateX(-50%);
-    z-index:6; display:none; background:rgba(6,34,19,.94); color:#fff; border:1px solid rgba(255,255,255,.1);
-    border-radius:999px; padding:8px 18px; font-size:14px; font-weight:800;
-    box-shadow:0 4px 14px rgba(0,0,0,.35); white-space:nowrap; }
+  .pill { border:2px solid #0E3B24; border-radius:14px; height:54px; padding:0 16px;
+    font-weight:800; font-size:15px; line-height:1.15; white-space:nowrap;
+    background:#F8FBF4; color:#0E3B24; box-shadow:0 3px 0 rgba(10,42,26,.45); }
+  #holePill { display:flex; align-items:center; gap:2px; height:54px; padding:4px 14px 4px 5px; flex:0 1 auto; min-width:0;
+    border:2px solid #0E3B24; border-radius:14px; background:#F8FBF4;
+    box-shadow:inset 7px 0 0 #D7263D, 0 3px 0 rgba(10,42,26,.45); }
+  #prevBtn { border:none; width:40px; height:42px; border-radius:10px; flex:none; margin-left:7px;
+    background:#EDF3E6; color:#0E3B24; font-size:24px; line-height:1; padding:0 0 3px; }
+  #holeBtn { border:none; background:none; color:#0E3B24; text-align:left; padding:0 0 0 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #holeBtn .holeNo { font-size:21px; font-weight:900; letter-spacing:.01em; }
+  #holeBtn .holeMeta { font-size:12.5px; font-weight:700; color:#33543F; }
+  #holeBtn .caret { font-size:10px; color:#D7263D; }
+  #holeBtn small { display:block; font-size:10px; font-weight:700; color:#5A7263; line-height:1.1; }
+  #totalBtn { margin-left:auto; letter-spacing:.02em; padding:0 11px; font-size:12px; flex:none; }
+  #totalBtn .totalNum { font-size:18px; font-weight:900; margin-right:6px; }
+  #totalBtn small { font-size:12px; font-weight:800; color:#D7263D; letter-spacing:0; }
+  #menuBtn { width:52px; height:54px; padding:0; font-size:19px; flex:none; }
+  #guidePill { position:absolute; top:calc(env(safe-area-inset-top,0px) + 78px); left:10px; max-width:calc(100% - 128px); overflow:hidden; text-overflow:ellipsis;
+    z-index:6; display:none; background:#0E3B24; color:#F8FBF4; border:2px solid #F8FBF4;
+    border-radius:12px; padding:9px 16px; font-size:14px; font-weight:800;
+    box-shadow:0 3px 0 rgba(10,42,26,.45); white-space:nowrap; }
   #guidePill.on { display:block; }
-  #historyBar { position:absolute; top:calc(env(safe-area-inset-top,0px) + 76px); left:10px; z-index:6; display:none;
-    align-items:center; gap:8px; background:rgba(6,34,19,.94); color:#fff; border-radius:999px;
-    padding:6px 8px 6px 14px; font-size:13px; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  #historyBar { position:absolute; top:calc(env(safe-area-inset-top,0px) + 78px); left:10px; z-index:6; display:none;
+    align-items:center; gap:8px; background:#F8FBF4; color:#0E3B24; border:2px solid #0E3B24; border-radius:12px;
+    padding:6px 8px 6px 14px; font-size:13px; font-weight:800; box-shadow:0 3px 0 rgba(10,42,26,.45); }
   #historyBar.on { display:flex; }
-  #historyBar button { border:none; border-radius:999px; padding:7px 13px; font-weight:800; font-size:13px; background:#35b263; color:#fff; }
-  /* focus mode */
-  #focusFrame { position:absolute; inset:6px; border:3px solid #7fe08e; border-radius:22px; pointer-events:none; z-index:4;
+  #historyBar button { border:none; border-radius:9px; padding:8px 13px; font-weight:800; font-size:13px; background:#0E3B24; color:#F8FBF4; }
+  /* focus mode: dashed pencil frame */
+  #focusFrame { position:absolute; inset:6px; border:3px dashed #D7263D; border-radius:18px; pointer-events:none; z-index:4;
     opacity:0; transition:opacity .15s; }
-  #focusFrame.on { opacity:1; animation:frameblink 1s ease-in-out infinite; }
-  @keyframes frameblink { 0%,100%{ opacity:1; } 50%{ opacity:.25; } }
-  #cancelBtn { position:absolute; top:calc(env(safe-area-inset-top,0px) + 76px); right:10px; z-index:6; display:none;
-    border:1px solid rgba(255,255,255,.1); border-radius:999px; padding:9px 16px; font-weight:800; font-size:14px;
-    background:rgba(6,34,19,.94); color:#ffb4a2; box-shadow:0 4px 14px rgba(0,0,0,.35); }
-  /* dock: dark rounded panel like the prototype */
+  #focusFrame.on { opacity:1; animation:frameblink 1.2s ease-in-out infinite; }
+  @keyframes frameblink { 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+  @media (prefers-reduced-motion: reduce){ #focusFrame.on{ animation:none; } }
+  #cancelBtn { position:absolute; top:calc(env(safe-area-inset-top,0px) + 78px); right:10px; z-index:6; display:none;
+    border:2px solid #0E3B24; border-radius:12px; padding:10px 16px; font-weight:800; font-size:14px;
+    background:#F8FBF4; color:#D7263D; box-shadow:0 3px 0 rgba(10,42,26,.45); }
+  /* dock: the paper scorecard itself */
   #dock { position:absolute; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom,0px) + 8px); z-index:5;
-    padding:10px; background:rgba(6,34,19,.94); border:1px solid rgba(255,255,255,.06);
-    border-radius:26px; box-shadow:0 8px 24px rgba(0,0,0,.4); transition:transform .2s, opacity .2s; }
+    padding:12px; background:#F8FBF4; border:2px solid #0E3B24;
+    border-radius:20px; box-shadow:0 4px 0 rgba(10,42,26,.45); transition:transform .2s, opacity .2s; }
   #dock.retreat { transform:translateY(120%); opacity:0; pointer-events:none; }
   #dock.hidden { display:none; }
   #chips { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .chip { display:flex; align-items:center; justify-content:center; gap:5px; border:none;
-    background:#31473a; color:#fff; border-radius:16px; height:46px; padding:0 2px;
-    font-size:clamp(12.5px,3.5vw,14px); letter-spacing:-.04em; font-weight:700; white-space:nowrap; }
-  .chip .dot { width:8px; height:8px; border-radius:50%; flex:none; }
-  .chip.sel { background:#35b263; box-shadow:inset 0 0 0 2px rgba(255,255,255,.65); }
-  .chip.disabled { opacity:.35; }
+  .chip { display:flex; align-items:center; justify-content:center; gap:5px;
+    border:1.5px solid #B9CCB2; background:#EDF3E6; color:#0E3B24; border-radius:12px; height:48px; padding:0 2px;
+    font-size:clamp(12.5px,3.5vw,14px); letter-spacing:-.04em; font-weight:800; white-space:nowrap; }
+  .chip .dot { width:9px; height:9px; border-radius:50%; flex:none; box-shadow:inset 0 0 0 1.5px rgba(14,59,36,.35); }
+  .chip.sel { background:#0E3B24; color:#F8FBF4; border-color:#0E3B24; box-shadow:inset 0 -5px 0 #D7263D; }
+  .chip.disabled { opacity:.32; }
   #chips.flash .chip { animation:chipflash .5s ease 2; }
-  @keyframes chipflash { 50% { background:#35b263; } }
-  #dockRow { display:flex; margin-top:8px; }
-  #nextBtn { flex:1; border:none; border-radius:16px; height:50px; font-size:17px; font-weight:800;
-    background:linear-gradient(180deg,#3cb96a,#2ea85c); color:#fff; }
-  /* small, unobtrusive edge buttons (not in the prototype main view) */
-  #edgeBtns { position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 206px); z-index:5;
+  @keyframes chipflash { 50% { background:#E9D8A6; } }
+  #dockRow { display:flex; margin-top:10px; }
+  #nextBtn { flex:1; border:2px solid #8F1226; border-radius:12px; height:54px; font-size:17.5px; font-weight:900;
+    background:#D7263D; color:#fff; box-shadow:0 3px 0 rgba(90,8,22,.55); letter-spacing:.02em; }
+  #nextBtn:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(90,8,22,.55); }
+  #edgeBtns { position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 212px); z-index:5;
     display:flex; gap:6px; }
-  #edgeBtns button { border:none; border-radius:999px; height:34px; padding:0 13px; font-size:12px; font-weight:700;
-    background:rgba(6,34,19,.55); color:#d9ecdd; box-shadow:0 2px 8px rgba(0,0,0,.25); }
-  /* putt panel: same dark panel tone */
+  #edgeBtns button { border:2px solid #0E3B24; border-radius:11px; height:38px; padding:0 14px; font-size:12.5px; font-weight:800;
+    background:#F8FBF4; color:#0E3B24; box-shadow:0 3px 0 rgba(10,42,26,.4); }
+  /* putt panel: same paper card */
   #puttPanel { position:absolute; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom,0px) + 8px); z-index:5;
-    background:rgba(6,34,19,.95); border:1px solid rgba(255,255,255,.06); border-radius:26px;
-    padding:14px; box-shadow:0 8px 24px rgba(0,0,0,.4); display:none; }
+    background:#F8FBF4; border:2px solid #0E3B24; border-radius:20px;
+    padding:14px; box-shadow:0 4px 0 rgba(10,42,26,.45); display:none; }
   #puttPanel.on { display:block; }
   #puttPanel .row { display:flex; align-items:center; gap:6px; }
-  #puttPanel .lbl { font-size:15px; font-weight:800; color:#fff; margin-right:auto; }
-  #puttPanel .mini { border:none; border-radius:999px; padding:7px 13px; font-size:13px; font-weight:700;
-    background:rgba(255,255,255,.12); color:#e6f2e9; }
-  .puttNum { flex:1; border:none; background:#31473a; color:#fff; border-radius:14px; height:52px;
-    font-size:17px; font-weight:800; }
-  .puttNum small { display:block; font-size:10px; font-weight:700; color:#bcd8c2; line-height:1.1; }
-  #cupInBtn { width:100%; margin-top:8px; border:none; border-radius:16px; height:54px; font-size:17px;
-    font-weight:800; background:linear-gradient(180deg,#3cb96a,#2ea85c); color:#fff; }
-  /* sheets: dark green tone throughout */
-  .sheetWrap { position:absolute; inset:0; z-index:20; background:rgba(0,0,0,.5); display:none; align-items:flex-end; }
+  #puttPanel .lbl { font-size:14.5px; white-space:nowrap; font-weight:900; color:#0E3B24; margin-right:auto; }
+  #puttPanel .mini { border:1.5px solid #B9CCB2; border-radius:10px; padding:8px 12px; font-size:13px; white-space:nowrap; flex:none; font-weight:800;
+    background:#EDF3E6; color:#0E3B24; }
+  .puttNum { flex:1; border:1.5px solid #B9CCB2; background:#EDF3E6; color:#0E3B24; border-radius:12px; height:54px;
+    font-size:18px; font-weight:900; }
+  .puttNum small { display:block; font-size:9px; letter-spacing:-.06em; white-space:nowrap; font-weight:700; color:#5A7263; line-height:1.1; }
+  #cupInBtn { width:100%; margin-top:10px; border:2px solid #8F1226; border-radius:12px; height:56px; font-size:17.5px;
+    font-weight:900; background:#D7263D; color:#fff; box-shadow:0 3px 0 rgba(90,8,22,.55); }
+  #cupInBtn:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(90,8,22,.55); }
+  /* sheets: paper, ruled like a scorecard */
+  .sheetWrap { position:absolute; inset:0; z-index:20; background:rgba(10,42,26,.55); display:none; align-items:flex-end; }
   .sheetWrap.on { display:flex; }
-  .sheet { background:#0d3520; color:#eaf5ec; width:100%; max-height:86dvh; overflow-y:auto;
-    border-radius:28px 28px 0 0; border-top:1px solid rgba(255,255,255,.08);
+  .sheet { background:#F8FBF4; color:#0E3B24; width:100%; max-height:86dvh; overflow-y:auto;
+    border-radius:22px 22px 0 0; border-top:3px solid #0E3B24;
     padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px); }
-  .sheet h2 { margin:0 0 14px; font-size:18px; color:#fff; }
-  .sheet .close { float:right; border:none; background:rgba(255,255,255,.12); border-radius:50%;
-    width:34px; height:34px; font-size:15px; font-weight:800; color:#e6f2e9; }
-  .menuItem { display:block; width:100%; text-align:left; border:none; background:rgba(255,255,255,.08);
-    border-radius:16px; padding:15px; font-size:16px; font-weight:700; color:#fff; margin-bottom:8px; }
-  .menuItem small { display:block; font-size:12px; font-weight:600; color:#a9cbb2; margin-top:2px; }
-  .danger { color:#ffb4a2 !important; }
-  table.card { width:100%; border-collapse:collapse; font-size:14px; color:#eaf5ec; }
-  table.card th, table.card td { border:1px solid rgba(255,255,255,.16); padding:6px 4px; text-align:center; }
-  table.card th { background:rgba(0,0,0,.35); color:#fff; }
-  table.card td.cur { background:rgba(53,178,99,.4); font-weight:800; }
+  .sheet h2 { margin:0 0 14px; font-size:19px; font-weight:900; color:#0E3B24;
+    border-left:7px solid #D7263D; padding-left:10px; }
+  .sheet h3 { color:#0E3B24; }
+  .sheet .close { float:right; border:1.5px solid #B9CCB2; background:#EDF3E6; border-radius:10px;
+    width:36px; height:36px; font-size:15px; font-weight:800; color:#0E3B24; }
+  .menuItem { display:block; width:100%; text-align:left; border:1.5px solid #B9CCB2; background:#fff;
+    border-radius:13px; padding:15px; font-size:16px; font-weight:800; color:#0E3B24; margin-bottom:8px; }
+  .menuItem small { display:block; font-size:12px; font-weight:600; color:#5A7263; margin-top:2px; }
+  .danger { color:#C21830 !important; }
+  table.card { width:100%; border-collapse:collapse; font-size:14.5px; color:#0E3B24; background:#fff; }
+  table.card th, table.card td { border:1.5px solid #9DB79B; padding:7px 4px; text-align:center; }
+  table.card th { background:#0E3B24; color:#F8FBF4; font-weight:800; }
+  table.card td.cur { background:#E9D8A6; font-weight:900; box-shadow:inset 0 0 0 2px #D7263D; }
   .holeGrid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
-  .holeGrid button { border:none; background:#31473a; border-radius:14px; padding:10px 0;
-    font-weight:800; font-size:15px; color:#fff; }
-  .holeGrid button.cur { background:#35b263; }
-  .holeGrid button.done { background:rgba(53,178,99,.3); }
+  .holeGrid button { border:1.5px solid #B9CCB2; background:#EDF3E6; border-radius:11px; padding:10px 0;
+    font-weight:900; font-size:15px; color:#0E3B24; }
+  .holeGrid button small { font-weight:700; color:#5A7263; }
+  .holeGrid button.cur { background:#0E3B24; color:#F8FBF4; box-shadow:inset 0 -4px 0 #D7263D; }
+  .holeGrid button.cur small { color:#C9DCCB; }
+  .holeGrid button.done { background:#E9D8A6; }
   .field { margin-bottom:12px; }
-  .field label { display:block; font-size:13px; font-weight:800; color:#cfe3d4; margin-bottom:5px; }
-  .field select, .field input { width:100%; padding:11px; font-size:16px; color:#fff;
-    border:1px solid rgba(255,255,255,.2); border-radius:12px; background:rgba(255,255,255,.1); color-scheme:dark; }
+  .field label { display:block; font-size:13px; font-weight:800; color:#33543F; margin-bottom:5px; }
+  .field select, .field input { width:100%; padding:11px; font-size:16px; color:#0E3B24;
+    border:1.5px solid #9DB79B; border-radius:11px; background:#fff; color-scheme:light; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
-  .seg button { flex:1 1 auto; border:none; background:#31473a; border-radius:14px; padding:11px 8px;
-    font-weight:700; font-size:15px; color:#fff; }
-  .seg button.sel { background:#35b263; }
-  .primary { width:100%; border:none; border-radius:16px; padding:15px; font-size:17px; font-weight:800;
-    background:linear-gradient(180deg,#3cb96a,#2ea85c); color:#fff; margin-top:6px; }
-  .ghost { width:100%; border:1px solid rgba(255,255,255,.35); border-radius:16px; padding:13px;
-    font-size:15px; font-weight:800; background:none; color:#e6f2e9; margin-top:8px; }
-  .courseRow, .roundRow { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.08);
-    border-radius:16px; padding:12px; margin-bottom:8px; }
+  .seg button { flex:1 1 auto; border:1.5px solid #B9CCB2; background:#EDF3E6; border-radius:11px; padding:11px 8px;
+    font-weight:800; font-size:15px; color:#0E3B24; }
+  .seg button.sel { background:#0E3B24; color:#F8FBF4; box-shadow:inset 0 -4px 0 #D7263D; }
+  .primary { width:100%; border:2px solid #8F1226; border-radius:12px; padding:15px; font-size:17px; font-weight:900;
+    background:#D7263D; color:#fff; margin-top:6px; box-shadow:0 3px 0 rgba(90,8,22,.5); }
+  .ghost { width:100%; border:2px solid #0E3B24; border-radius:12px; padding:13px;
+    font-size:15px; font-weight:800; background:#fff; color:#0E3B24; margin-top:8px; }
+  .courseRow, .roundRow { display:flex; align-items:center; gap:8px; background:#fff;
+    border:1.5px solid #B9CCB2; border-radius:13px; padding:12px; margin-bottom:8px; }
   .courseRow .grow, .roundRow .grow { flex:1; min-width:0; }
-  .courseRow b, .roundRow b { font-size:15px; color:#fff; }
-  .courseRow small, .roundRow small { display:block; color:#a9cbb2; font-size:12px; }
-  .smallBtn { border:none; border-radius:10px; padding:8px 12px; font-weight:800; font-size:13px;
-    background:#35b263; color:#fff; }
-  .smallBtn.del { background:rgba(220,38,38,.28); color:#ffb4a2; }
-  .emptyNote { color:#a9cbb2; font-size:14px; line-height:1.6; }
-  /* empty state */
+  .courseRow b, .roundRow b { font-size:15px; color:#0E3B24; }
+  .courseRow small, .roundRow small { display:block; color:#5A7263; font-size:12px; }
+  .smallBtn { border:none; border-radius:9px; padding:9px 13px; font-weight:800; font-size:13px;
+    background:#0E3B24; color:#F8FBF4; }
+  .smallBtn.del { background:#FBE3E7; color:#C21830; }
+  .emptyNote { color:#5A7263; font-size:14px; line-height:1.6; }
+  /* empty state: paper card on the turf */
   #emptyState { position:absolute; inset:0; z-index:10; display:none; align-items:center; justify-content:center; padding:24px;
-    background:linear-gradient(160deg,#1d4d2c,#27613a); }
+    background:linear-gradient(165deg,#2B6A3E,#17452B); }
   #emptyState.on { display:flex; }
-  #emptyState .card { background:rgba(6,34,19,.94); border:1px solid rgba(255,255,255,.08);
-    border-radius:26px; padding:26px 20px; text-align:center; max-width:360px; width:100%;
-    box-shadow:0 8px 24px rgba(0,0,0,.4); }
-  #emptyState h1 { font-size:21px; color:#fff; margin:0 0 10px; }
-  #emptyState p { font-size:14px; line-height:1.7; color:#cfe3d4; margin:0 0 16px; }
-  #toast { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 216px);
+  #emptyState .card { background:#F8FBF4; border:2px solid #0E3B24;
+    border-radius:20px; padding:26px 20px; text-align:center; max-width:360px; width:100%;
+    box-shadow:inset 0 7px 0 #D7263D, 0 5px 0 rgba(10,42,26,.5); }
+  #emptyState h1 { font-size:22px; font-weight:900; color:#0E3B24; margin:4px 0 10px; }
+  #emptyState p { font-size:14px; line-height:1.7; color:#33543F; margin:0 0 16px; }
+  #toast { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 222px);
     transform:translateX(-50%) translateY(20px);
-    background:rgba(6,34,19,.95); color:#fff; border:1px solid rgba(255,255,255,.12);
-    border-radius:999px; padding:10px 18px; font-size:14px; font-weight:700;
+    background:#0E3B24; color:#F8FBF4; border:2px solid #F8FBF4;
+    border-radius:12px; padding:10px 18px; font-size:14px; font-weight:800;
     opacity:0; pointer-events:none; transition:.25s; z-index:30; white-space:nowrap;
-    max-width:92%; overflow:hidden; text-overflow:ellipsis; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+    max-width:92%; overflow:hidden; text-overflow:ellipsis; box-shadow:0 3px 0 rgba(10,42,26,.45); }
   #toast.on { opacity:1; transform:translateX(-50%); }
   .penSheetBtns { display:flex; flex-direction:column; gap:8px; }
-  .penSheetBtns button { border:none; background:#31473a; color:#fff; border-radius:16px;
+  .penSheetBtns button { border:1.5px solid #B9CCB2; background:#EDF3E6; color:#0E3B24; border-radius:13px;
     padding:15px; font-size:16px; font-weight:800; text-align:left; }
-  .penSheetBtns button small { display:block; font-size:12px; color:#a9cbb2; margin-top:2px; }
-  .shotRow { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.08);
-    border-radius:16px; padding:10px 12px; margin-bottom:8px; }
-  .shotRow .no { font-weight:800; color:#fff; min-width:44px; }
-  .shotRow select { flex:1; min-width:0; padding:8px; font-size:15px; color:#fff;
-    border:1px solid rgba(255,255,255,.2); border-radius:10px; background:#31473a; color-scheme:dark; }
-  .shotRow small { display:block; color:#a9cbb2; font-size:12px; }
+  .penSheetBtns button small { display:block; font-size:12px; color:#5A7263; margin-top:2px; }
+  .shotRow { display:flex; align-items:center; gap:8px; background:#fff;
+    border:1.5px solid #B9CCB2; border-radius:13px; padding:10px 12px; margin-bottom:8px; }
+  .shotRow .no { font-weight:900; color:#0E3B24; min-width:44px; }
+  .shotRow select { flex:1; min-width:0; padding:8px; font-size:15px; color:#0E3B24;
+    border:1.5px solid #9DB79B; border-radius:9px; background:#fff; color-scheme:light; }
+  .shotRow small { display:block; color:#5A7263; font-size:12px; }
 </style>
 </head>
 <body>
@@ -532,7 +545,7 @@ function draw(){
   if (!W) return;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const grad=ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,"#337245"); grad.addColorStop(1,"#27613a");
+  grad.addColorStop(0,"#2B6A3E"); grad.addColorStop(1,"#1E5636");
   ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
   const e=curHoleEntry(), r=curRound();
   if (!e){ return; }
@@ -541,15 +554,15 @@ function draw(){
   const focusing = !!(sel || S.pendingDrop);
   // Focus mode: dim everything except the matching area (no uniform overlay).
   const alphaFor = t=> !focusing ? 1 : (highlight(t) ? 1 : 0.38);
-  if (focusing && !highlight("rough")){ ctx.fillStyle="rgba(6,32,18,.45)"; ctx.fillRect(0,0,W,H); }
+  if (focusing && !highlight("rough")){ ctx.fillStyle="rgba(10,42,26,.5)"; ctx.fillRect(0,0,W,H); }
   if (highlight("rough")){ ctx.fillStyle="rgba(190,242,100,.13)"; ctx.fillRect(0,0,W,H); }
   // fairway
   if (hole.fairway?.polygon){
     ctx.globalAlpha=alphaFor("fairway");
     smoothPath(hole.fairway.polygon);
-    ctx.fillStyle = highlight("fairway") ? "#8fe3a0" : "#5fbf72"; ctx.fill();
+    ctx.fillStyle = highlight("fairway") ? "#93E06B" : "#69C24E"; ctx.fill();
     ctx.save(); ctx.clip();
-    ctx.fillStyle="rgba(255,255,255,.05)";
+    ctx.fillStyle="rgba(255,255,255,.09)";
     // Mowing stripes anchored to world coordinates so they don't slide on zoom/pan.
     const wStep=80; // wide mowing bands like the prototype
     const topWorld=toWorld([0,0])[1], botWorld=toWorld([0,H])[1];
@@ -559,7 +572,7 @@ function draw(){
     }
     ctx.restore();
     smoothPath(hole.fairway.polygon);
-    ctx.strokeStyle="rgba(20,83,45,.25)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle="rgba(14,59,36,.55)"; ctx.lineWidth=2.5; ctx.stroke();
     ctx.globalAlpha=1;
   }
   // distance rings from the pin (100/150/200y), like the prototype
@@ -568,8 +581,8 @@ function draw(){
     const teeP=hole.tee||[500,900];
     const axis=Math.atan2(teeP[1]-pinC[1], teeP[0]-pinC[0]) + 0.30;
     ctx.save();
-    ctx.strokeStyle="rgba(255,255,255,.45)"; ctx.lineWidth=1.6; ctx.setLineDash([7,7]);
-    ctx.font="700 15px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.strokeStyle="rgba(248,251,244,.6)"; ctx.lineWidth=1.8; ctx.setLineDash([7,7]);
+    ctx.font="900 15px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     for (const yd of [100,150,200]){
       if (e.yardage && yd >= e.yardage) continue;
       const rr = yd / yardsPerUnit(hole) * S.view.scale;
@@ -577,7 +590,7 @@ function draw(){
       ctx.beginPath(); ctx.arc(pinS[0], pinS[1], rr, 0, Math.PI*2); ctx.stroke();
       const lx=pinS[0]+Math.cos(axis)*rr, ly=pinS[1]+Math.sin(axis)*rr;
       ctx.save(); ctx.setLineDash([]);
-      ctx.shadowColor="rgba(10,50,26,.8)"; ctx.shadowBlur=4;
+      ctx.shadowColor="rgba(10,42,26,.9)"; ctx.shadowBlur=5;
       ctx.fillStyle="rgba(255,255,255,.88)"; ctx.fillText(String(yd), lx, ly);
       ctx.restore();
     }
@@ -587,8 +600,8 @@ function draw(){
   for (const p of hole.ponds||[]){
     ctx.globalAlpha=alphaFor("pena1");
     smoothPath(p.polygon);
-    ctx.fillStyle = highlight("pena1") ? "#7dd3fc" : "#3b9fd8"; ctx.fill();
-    ctx.strokeStyle="rgba(14,90,140,.6)"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle = highlight("pena1") ? "#6FC7E8" : "#2E8FB8"; ctx.fill();
+    ctx.strokeStyle="rgba(21,94,122,.85)"; ctx.lineWidth=1.5; ctx.stroke();
     ctx.globalAlpha=1;
   }
   // bunkers as ellipses
@@ -597,11 +610,11 @@ function draw(){
     const el=ellipseOf(b.polygon), c=toScreen([el.cx,el.cy]);
     ctx.beginPath();
     ctx.ellipse(c[0],c[1],el.rx*S.view.scale,el.ry*S.view.scale,el.ang,0,Math.PI*2);
-    ctx.fillStyle = highlight("bunker") ? "#fff3c4" : "#f3e2b3"; ctx.fill();
-    ctx.strokeStyle="rgba(190,155,90,.8)"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle = highlight("bunker") ? "#FFF0C2" : "#EFDCAC"; ctx.fill();
+    ctx.strokeStyle="rgba(160,118,58,.9)"; ctx.lineWidth=1.5; ctx.stroke();
     ctx.beginPath();
     ctx.ellipse(c[0],c[1],el.rx*S.view.scale*0.72,el.ry*S.view.scale*0.72,el.ang,0,Math.PI*2);
-    ctx.strokeStyle="rgba(190,155,90,.45)"; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.strokeStyle="rgba(160,118,58,.5)"; ctx.lineWidth=1.2; ctx.stroke();
     ctx.globalAlpha=1;
   }
   // greens
@@ -609,18 +622,18 @@ function draw(){
     const selected = g===greenOf(hole, r.greenType);
     ctx.globalAlpha=alphaFor("green");
     smoothPath(g.polygon);
-    ctx.fillStyle = highlight("green") && selected ? "#b6f5c0" : selected ? "#93e6a3" : "#6fbf7d";
+    ctx.fillStyle = highlight("green") && selected ? "#B9F2A8" : selected ? "#8FE388" : "#5FAE67";
     ctx.fill();
-    ctx.strokeStyle="rgba(20,83,45,.4)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle="rgba(14,59,36,.6)"; ctx.lineWidth=2.5; ctx.stroke();
     const cen=g.center||[500,100];
     smoothPath(g.polygon.map(p=>[cen[0]+(p[0]-cen[0])*0.8, cen[1]+(p[1]-cen[1])*0.8]));
-    ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.lineWidth=1.6; ctx.stroke();
+    ctx.strokeStyle="rgba(248,251,244,.4)"; ctx.lineWidth=1.6; ctx.stroke();
     ctx.globalAlpha=1;
   }
   // tee
   const teeS=toScreen(hole.tee||[500,900]);
   ctx.beginPath(); ctx.ellipse(teeS[0],teeS[1],Math.max(14*S.view.scale,7),Math.max(8*S.view.scale,4),0,0,Math.PI*2);
-  ctx.fillStyle="#8fe3a0"; ctx.fill(); ctx.strokeStyle="rgba(20,83,45,.5)"; ctx.stroke();
+  ctx.fillStyle="#A8E063"; ctx.fill(); ctx.strokeStyle="rgba(14,59,36,.65)"; ctx.stroke();
   drawShots(e, rec);
   // pin + cup
   const pin=pinOf(hole, r.greenType), ps=toScreen(pin), cr=cupRadiusPx();
@@ -628,10 +641,12 @@ function draw(){
   ctx.fillStyle="#111"; ctx.fill(); ctx.lineWidth=Math.max(cr*0.22,2); ctx.strokeStyle="#fff"; ctx.stroke();
   const flagH=clamp(52*S.view.scale,34,72);
   ctx.beginPath(); ctx.moveTo(ps[0],ps[1]); ctx.lineTo(ps[0],ps[1]-flagH);
+  ctx.strokeStyle="#0E3B24"; ctx.lineWidth=4.4; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ps[0],ps[1]); ctx.lineTo(ps[0],ps[1]-flagH);
   ctx.strokeStyle="#fff"; ctx.lineWidth=2.4; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(ps[0],ps[1]-flagH);
   ctx.lineTo(ps[0]+flagH*0.52,ps[1]-flagH*0.86); ctx.lineTo(ps[0],ps[1]-flagH*0.72); ctx.closePath();
-  ctx.fillStyle="#dc2626"; ctx.fill();
+  ctx.fillStyle="#D7263D"; ctx.fill();
   // current ball
   if (!rec.holed && !S.historyView){
     const bp=toScreen(ballPos(rec,hole));
@@ -640,7 +655,7 @@ function draw(){
       && Math.hypot(bp[0]-toScreen([last.x,last.y])[0], bp[1]-toScreen([last.x,last.y])[1])<15;
     if (!overlapsBadge){
     ctx.beginPath(); ctx.arc(bp[0],bp[1],6,0,Math.PI*2);
-    ctx.fillStyle="#fff"; ctx.fill(); ctx.strokeStyle="#14532d"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.fill(); ctx.strokeStyle="#D7263D"; ctx.lineWidth=2.5; ctx.stroke();
     }
   }
 }
@@ -651,6 +666,8 @@ function drawShots(e, rec){
     strokeNo+=1;
     const from=toScreen([sh.fromX,sh.fromY]), to=toScreen([sh.x,sh.y]);
     const isPen = sh.type==="ob"||sh.type==="lost"||sh.type==="pena1";
+    ctx.beginPath(); ctx.moveTo(from[0],from[1]); ctx.lineTo(to[0],to[1]);
+    ctx.strokeStyle="rgba(14,59,36,.55)"; ctx.setLineDash([]); ctx.lineWidth=5; ctx.lineCap="round"; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(from[0],from[1]); ctx.lineTo(to[0],to[1]);
     if (sh.type==="ob"){ ctx.strokeStyle="rgba(220,38,38,.9)"; ctx.setLineDash([7,6]); }
     else if (sh.type==="lost"){ ctx.strokeStyle="rgba(147,51,234,.9)"; ctx.setLineDash([7,6]); }
@@ -683,9 +700,9 @@ function drawShots(e, rec){
       ctx.fillText(String(strokeNo), to[0]+13, to[1]-12.5);
     } else {
       ctx.beginPath(); ctx.arc(to[0],to[1],9,0,Math.PI*2);
-      ctx.fillStyle= sh.type==="putt" ? "#14532d" : "#fff"; ctx.fill();
-      ctx.strokeStyle="#14532d"; ctx.lineWidth=1.8; ctx.stroke();
-      ctx.fillStyle= sh.type==="putt" ? "#fff" : "#14532d";
+      ctx.fillStyle= sh.type==="putt" ? "#0E3B24" : "#fff"; ctx.fill();
+      ctx.strokeStyle="#0E3B24"; ctx.lineWidth=2.2; ctx.stroke();
+      ctx.fillStyle= sh.type==="putt" ? "#fff" : "#0E3B24";
       ctx.font="800 10px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
       ctx.fillText(String(strokeNo), to[0], to[1]+0.5);
     }
@@ -758,7 +775,7 @@ function refresh(){
   ff.classList.toggle("on", focusing);
   ff.style.borderColor = S.pendingDrop ? "#facc15"
     : S.selType==="ob" ? "#ef4444" : S.selType==="lost" ? "#c084fc"
-    : S.selType==="pena1" ? "#60a5fa" : "#7fe08e";
+    : S.selType==="pena1" ? "#60a5fa" : "#D7263D";
   $("cancelBtn").style.display = focusing ? "block" : "none";
   $("cancelBtn").textContent = S.pendingDrop ? "✕ 処理選択に戻る" : "✕ やめる";
   const gp=$("guidePill");
@@ -1051,7 +1068,7 @@ function openHoleSheet(){
     groups[groups.length-1].items.push({h,i});
   });
   openSheet(`<button class="close" data-close>✕</button><h2>ホールを選ぶ</h2>
-    ${groups.map(g=>`<h3 style="margin:12px 0 6px;color:#14532d">${esc(g.name)}</h3>
+    ${groups.map(g=>`<h3 style="margin:12px 0 6px;color:#0E3B24">${esc(g.name)}</h3>
     <div class="holeGrid">${g.items.map(({h,i})=>{
       const st=recordStats(r.records[i]);
       return `<button data-hole="${i}" class="${i===cur?"cur":st.holed?"done":""}">${holeLabel(h)}<br><small>${st.started?st.strokes+"打":"PAR"+h.par}</small></button>`;
@@ -1071,7 +1088,7 @@ function cardTable(r){
     const par=rows.reduce((s,x)=>s+x.h.par,0);
     const tot=rows.filter(x=>x.st.holed).reduce((s,x)=>s+x.st.strokes,0);
     const putts=rows.filter(x=>x.st.holed).reduce((s,x)=>s+x.st.putts,0);
-    return `<h3 style="margin:12px 0 6px;color:#14532d">${label}</h3>
+    return `<h3 style="margin:12px 0 6px;color:#0E3B24">${label}</h3>
     <table class="card"><tr><th>H</th>${rows.map(x=>`<td>${x.h.number}</td>`).join("")}<th>計</th></tr>
     <tr><th>PAR</th>${rows.map(x=>`<td>${x.h.par}</td>`).join("")}<td>${par}</td></tr>
     <tr><th>打数</th>${rows.map(x=>`<td class="${x.i===(S.historyView?S.historyView.holeIdx:S.holeIdx)?"cur":""}">${x.st.started?x.st.strokes:"-"}</td>`).join("")}<td><b>${tot||"-"}</b></td></tr>
@@ -1085,7 +1102,7 @@ function cardTable(r){
     if (st.holed){ tot+=st.strokes; par+=h.par; any=true; } });
   const diff=tot-par;
   return half("OUT",0,split)+half("IN",split,r.holes.length)
-    +`<p style="font-size:17px;font-weight:800;color:#14532d">${any?`TOTAL ${tot}（${diff>0?"+":""}${diff}）`:"TOTAL -"}</p>`;
+    +`<p style="font-size:17px;font-weight:800;color:#0E3B24">${any?`TOTAL ${tot}（${diff>0?"+":""}${diff}）`:"TOTAL -"}</p>`;
 }
 function openScorecard(){
   const r=curRound(); if(!r) return;
@@ -1322,8 +1339,8 @@ async function loadAll(){
   S.holeIdx=clamp((await store.getMeta("currentHole"))||0,0,Math.max((S.round?.holes.length||1)-1,0));
 }
 function buildStaticUI(){
-  const DOT={fairway:"#57c96e",rough:"#2e7d46",bunker:"#e8c96a",green:"#8fe3a0",
-    pena1:"#4da3d8",ob:"#e05252",lost:"#a678e0",other:"#b9c4bb"};
+  const DOT={fairway:"#69C24E",rough:"#2B6A3E",bunker:"#D9B96A",green:"#8FE388",
+    pena1:"#2E8FB8",ob:"#D7263D",lost:"#9333EA",other:"#8A9B8E"};
   $("chips").innerHTML=TYPES.map(t=>
     `<button class="chip" data-type="${t.id}"><span class="dot" style="background:${DOT[t.id]}"></span>${t.label}</button>`).join("");
   $("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>selectType(c.dataset.type));
