@@ -1256,8 +1256,8 @@ function openMenu(){
     <button class="menuItem" id="mShots">ショット記録<small>このホールのショットの削除・種類変更</small></button>
     <button class="menuItem" id="mBackup">バックアップ書き出し<small>記録＋コースを1つのJSONに</small></button>
     <button class="menuItem" id="mRestore">バックアップ読み込み<small>機種変更・復元用</small></button>
-    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v9</p>`);
-  $("mNew").onclick=openNewRound;
+    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v10</p>`);
+  $("mNew").onclick=()=>openNewRound();
   $("mCourses").onclick=openCourseMgmt;
   $("mHistory").onclick=openHistory;
   $("mScore").onclick=openScorecard;
@@ -1361,7 +1361,7 @@ async function importCourseFile(file){
 /* ---- new round ---- */
 function openNewRound(preselectId){
   if (!S.courses.length){ openCourseMgmt(); return; }
-  let courseId=preselectId||S.courses[0].id;
+  let courseId=S.courses.some(c=>c.id===preselectId)?preselectId:S.courses[0].id;
   let tee=null, greenType=null, subIds=null;
   const today=new Date().toISOString().slice(0,10);
   function render(){
