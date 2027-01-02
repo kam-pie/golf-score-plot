@@ -182,6 +182,9 @@
   .statusBadge.inProgress { background:#E9D8A6; color:#6B5310; }
   .statusBadge.completed { background:#DDEED8; color:#1E5636; }
   .homeFoot { text-align:center; font-size:12px; font-weight:700; color:#B9D8AE; margin-top:16px; line-height:1.7; }
+  #homeUpdate { display:block; margin:10px auto 0; border:1.5px solid #7FA98C; background:transparent;
+    color:#DFF0D8; border-radius:999px; padding:10px 22px; font-size:14px; font-weight:800; }
+  #homeUpdate:disabled { opacity:.55; }
   .menuItem { display:block; width:100%; text-align:left; border:1.5px solid #B9CCB2; background:#fff;
     border-radius:13px; padding:15px; font-size:16px; font-weight:800; color:#0E3B24; margin-bottom:8px; }
   .menuItem small { display:block; font-size:12px; font-weight:600; color:#5A7263; margin-top:2px; }
@@ -317,6 +320,7 @@ const TYPES = [
   { id:"lost", label:"ロスト" }, { id:"other", label:"その他" },
 ];
 const TYPE_LABEL = Object.fromEntries(TYPES.map(t=>[t.id,t.label]).concat([["putt","パット"]]));
+const APP_VERSION = 15;
 const TEE_LABEL = { fullBack:"フルバック", back:"バック", regular:"レギュラー", front:"フロント", prince:"プリンス",
   champion:"チャンピオン", ladies:"レディース", senior:"シニア", gold:"ゴールド", blue:"ブルー",
   white:"ホワイト", red:"レッド", pink:"ピンク", black:"ブラック" };
@@ -1485,7 +1489,8 @@ function renderHome(){
     </div>
     ${others.length?`<div class="homeSectionTitle">記録中</div>${otherRows}`:""}
     ${recent.length?`<div class="homeSectionTitle">完了</div>${recentRows}`:""}
-    <div class="homeFoot">v14</div>`;
+    <div class="homeFoot">v${APP_VERSION}</div>
+    <button id="homeUpdate">アプリを更新</button>`;
   const byId=id=>S.rounds.find(r=>r.id===id);
   if (current){
     $("homeContinue").onclick=async()=>{
@@ -1504,6 +1509,7 @@ function renderHome(){
   $("homeHistory").onclick=()=>navigate(openHistory);
   $("homeCourses").onclick=()=>navigate(openCourseMgmt);
   $("homeBackup").onclick=()=>navigate(openBackupPage);
+  $("homeUpdate").onclick=updateApp;
   $("homeContent").querySelectorAll("[data-home-resume]").forEach(b=>b.onclick=async()=>{
     await reopenRound(byId(b.dataset.homeResume)); enterRound();
   });
@@ -1514,6 +1520,43 @@ function renderHome(){
     viewHistoryRound(byId(b.dataset.homeView));
   });
   updateOfflineStatus();
+}
+async function updateApp(){
+  const btn=$("homeUpdate");
+  if (btn){ btn.disabled=true; btn.textContent="更新を確認中"; }
+  const done=msg=>{ toast(msg);
+    if (btn){ btn.disabled=false; btn.textContent="アプリを更新"; } };
+  let serverVersion=null;
+  try {
+    const res=await fetch(`./index.html?update-check=${Date.now()}`, { cache:"no-store" });
+    if (!res.ok) throw new Error("fetch failed");
+    const m=(await res.text()).match(/APP_VERSION\s*=\s*(\d+)/);
+    serverVersion=m?+m[1]:null;
+  } catch {
+    done("更新を確認できませんでした。通信を確認してください");
+    return;
+  }
+  if (!serverVersion || serverVersion<=APP_VERSION){
+    done(`最新版です（v${APP_VERSION}）`);
+    return;
+  }
+  toast(`v${serverVersion}に更新しています`);
+  try {
+    const reg=await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.update();
+  } catch {}
+  // If the new worker does not take over shortly (stale HTTP cache on
+  // iOS), drop the shell cache and worker, then reload. Scores and
+  // courses live in IndexedDB and are untouched.
+  setTimeout(async()=>{
+    try {
+      const keys=await caches.keys();
+      await Promise.all(keys.map(k=>caches.delete(k)));
+      const reg=await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.unregister();
+    } catch {}
+    location.reload();
+  }, 3000);
 }
 async function updateOfflineStatus(){
   const el=$("offlineStatus"); if(!el) return;
@@ -1622,7 +1665,7 @@ function openMenu(){
     <button class="menuItem" id="mHome">ホーム<small>ラウンドの続き・履歴・コース管理へ</small></button>
     <button class="menuItem" id="mScore">スコアカード</button>
     <button class="menuItem" id="mShots">ショット記録<small>このホールのショットの削除・種類変更</small></button>
-    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v14</p>`);
+    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v${APP_VERSION}</p>`);
   $("mHome").onclick=showHome;
   $("mScore").onclick=()=>navigate(openScorecard,{replace:true});
   $("mShots").onclick=()=>navigate(()=>openShotSheet(),{replace:true});
@@ -1939,7 +1982,7 @@ function buildStaticUI(){
     navigator.serviceWorker.addEventListener("controllerchange", ()=>{
       if (hadController && !reloading){ reloading=true; location.reload(); }
     });
-    navigator.serviceWorker.register("sw.js").then(reg=>{
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg=>{
       reg.update().catch(()=>{});
       document.addEventListener("visibilitychange", ()=>{
         if (!document.hidden) reg.update().catch(()=>{});
