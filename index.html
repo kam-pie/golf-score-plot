@@ -264,7 +264,7 @@
     <button id="missTopBtn">トップ</button>
   </div>
   <div id="guidePill"></div>
-  <div id="historyBar"><span id="historyScore"></span><button id="historyListBtn">履歴一覧</button><button id="historyHomeBtn">ホーム</button></div>
+  <div id="historyBar"><span id="historyScore"></span><button id="historyListBtn">履歴一覧</button></div>
   <div id="puttPanel">
     <div class="row"><span class="lbl" id="puttLbl"></span>
       <button class="mini" id="puttUndoBtn">↩ 戻す</button>
@@ -637,6 +637,10 @@ function visibleRect(mode="dock"){
     if (q.height){ measuredUI.historyNavH=q.height; measuredUI.safeBottom=Math.max(0,H-8-q.bottom); }
   }
   let top=rel($("topbar").getBoundingClientRect()).bottom+10;
+  if (S.historyView){
+    const hb=rel($("historyBar").getBoundingClientRect());
+    top=Math.max(top, hb.height ? hb.bottom+10 : measuredUI.safeTop+78+64+10);
+  }
   let bottomLimit;
   if (mode==="focus"){
     // Dock retreated; guide pill + cancel button sit under the topbar.
@@ -1005,7 +1009,7 @@ function refresh(){
     r.holes.forEach((hh,i)=>{ const x=recordStats(r.records[i]);
       if (x.holed){ holedStrokes+=x.strokes; holedPar+=hh.par; } });
     const diff=holedStrokes-holedPar;
-    $("totalBtn").innerHTML = `<span class="totalNum">${holedPar?holedStrokes:"−"}</span>TOTAL${holedPar?` <small>(${diff>0?"+":""}${diff})</small>`:""}`;
+    $("totalBtn").innerHTML = `<span class="totalNum">${holedPar?holedStrokes:"−"}</span>${holedPar?`<small>(${diff>0?"+":""}${diff})</small>`:""}`;
     // No status/remaining pill (removed in the prototype). Distance and
     // next-stroke number appear in the putt panel once on the green.
     const showPutt = onGreen(rec) && !S.selType && !S.pendingDrop && !S.historyView;
@@ -1481,7 +1485,7 @@ function renderHome(){
     </div>
     ${others.length?`<div class="homeSectionTitle">記録中</div>${otherRows}`:""}
     ${recent.length?`<div class="homeSectionTitle">完了</div>${recentRows}`:""}
-    <div class="homeFoot">v12</div>`;
+    <div class="homeFoot">v13</div>`;
   const byId=id=>S.rounds.find(r=>r.id===id);
   if (current){
     $("homeContinue").onclick=async()=>{
@@ -1618,7 +1622,7 @@ function openMenu(){
     <button class="menuItem" id="mHome">ホーム<small>ラウンドの続き・履歴・コース管理へ</small></button>
     <button class="menuItem" id="mScore">スコアカード</button>
     <button class="menuItem" id="mShots">ショット記録<small>このホールのショットの削除・種類変更</small></button>
-    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v12</p>`);
+    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v13</p>`);
   $("mHome").onclick=showHome;
   $("mScore").onclick=()=>navigate(openScorecard,{replace:true});
   $("mShots").onclick=()=>navigate(()=>openShotSheet(),{replace:true});
@@ -1887,7 +1891,6 @@ function buildStaticUI(){
   $("menuBtn").onclick=showHome;
   $("pageBackBtn").onclick=backPage;
   $("historyListBtn").onclick=()=>navigate(openHistory);
-  $("historyHomeBtn").onclick=showHome;
   $("historyScoreBtn").onclick=()=>navigate(openScorecard);
   $("cancelBtn").onclick=cancelFocus;
   $("missFatBtn").onclick=()=>{ S.selMiss=S.selMiss==="fat"?null:"fat"; refresh(); };
