@@ -199,7 +199,7 @@
   .holeGrid button.done { background:#E9D8A6; }
   .field { margin-bottom:12px; }
   .field label { display:block; font-size:13px; font-weight:800; color:#33543F; margin-bottom:5px; }
-  .field select, .field input { width:100%; padding:11px; font-size:16px; color:#0E3B24;
+  .field select, .field input { width:100%; box-sizing:border-box; max-width:100%; padding:11px; font-size:16px; color:#0E3B24;
     border:1.5px solid #9DB79B; border-radius:11px; background:#fff; color-scheme:light; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button { flex:1 1 auto; border:1.5px solid #B9CCB2; background:#EDF3E6; border-radius:11px; padding:11px 8px;
@@ -1485,7 +1485,7 @@ function renderHome(){
     </div>
     ${others.length?`<div class="homeSectionTitle">記録中</div>${otherRows}`:""}
     ${recent.length?`<div class="homeSectionTitle">完了</div>${recentRows}`:""}
-    <div class="homeFoot">v13</div>`;
+    <div class="homeFoot">v14</div>`;
   const byId=id=>S.rounds.find(r=>r.id===id);
   if (current){
     $("homeContinue").onclick=async()=>{
@@ -1622,7 +1622,7 @@ function openMenu(){
     <button class="menuItem" id="mHome">ホーム<small>ラウンドの続き・履歴・コース管理へ</small></button>
     <button class="menuItem" id="mScore">スコアカード</button>
     <button class="menuItem" id="mShots">ショット記録<small>このホールのショットの削除・種類変更</small></button>
-    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v13</p>`);
+    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v14</p>`);
   $("mHome").onclick=showHome;
   $("mScore").onclick=()=>navigate(openScorecard,{replace:true});
   $("mShots").onclick=()=>navigate(()=>openShotSheet(),{replace:true});
@@ -1746,29 +1746,39 @@ function openNewRound(preselectId){
     const greens=greenTypesOf(course.data.holes);
     if (!tee || !tees.includes(tee)) tee=tees.includes("regular")?"regular":tees.includes("white")?"white":tees[0];
     if (greens.length && !greens.includes(greenType)) greenType=greens.includes("bent")?"bent":greens[0];
-    if (!subIds) subIds=subs.slice(0,2).map(s=>s.id);
+    if (!subIds || subIds.some(id=>!subs.some(s=>s.id===id)))
+      subIds=subs.slice(0,2).map(s=>s.id);
+    const subLabel=n=>n.replace(/コース$/,"");
     openSheet(`<button class="close" data-close>✕</button><h2>新しいラウンド</h2>
       <div class="field"><label>コース</label>
         <select id="nrCourse">${S.courses.map(c=>`<option value="${esc(c.id)}" ${c.id===courseId?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
-      ${subs.length>2||subs.some(s=>s.holes.length!==9)?`<div class="field"><label>回るコース（2つ選ぶ）</label>
-        <div class="seg" id="nrSubs">${subs.map(s=>`<button data-sub="${esc(s.id)}" class="${subIds.includes(s.id)?"sel":""}">${esc(s.name)}（${s.holes.length}H）</button>`).join("")}</div></div>`:""}
+      <div class="field"><label>前半コース</label>
+        <div class="seg">${subs.map(s=>`<button data-front="${esc(s.id)}" class="${subIds[0]===s.id?"sel":""}">${esc(subLabel(s.name))}</button>`).join("")}</div></div>
+      ${subs.length>1?`<div class="field"><label>後半コース</label>
+        <div class="seg">${subs.map(s=>`<button data-back="${esc(s.id)}" class="${subIds[1]===s.id?"sel":""}">${esc(subLabel(s.name))}</button>`).join("")}</div></div>`:""}
       <div class="field"><label>ティー</label>
         <div class="seg" id="nrTee">${tees.map(t=>`<button data-tee="${t}" class="${t===tee?"sel":""}">${TEE_LABEL[t]||t}</button>`).join("")}</div></div>
-      ${greens.length>1?`<div class="field"><label>グリーン</label>
-        <div class="seg" id="nrGreen">${greens.map(g=>`<button data-green="${g}" class="${g===greenType?"sel":""}">${GREEN_LABEL[g]||g}</button>`).join("")}</div></div>`:""}
+      <div class="field"><label>グリーン</label>
+        <div class="seg" id="nrGreen">${greens.length
+          ? greens.map(g=>`<button data-green="${g}" class="${g===greenType?"sel":""}">${GREEN_LABEL[g]||g}</button>`).join("")
+          : `<button class="sel" disabled>グリーン</button>`}</div></div>
       <div class="field"><label>日付</label><input type="date" id="nrDate" value="${today}"></div>
       <button class="primary" id="nrStart">ラウンド開始</button>`);
     $("nrCourse").onchange=e=>{ courseId=e.target.value; tee=null; greenType=null; subIds=null; render(); };
-    $("sheet").querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{
-      const id=b.dataset.sub;
-      if (subIds.includes(id)) subIds=subIds.filter(x=>x!==id);
-      else { subIds.push(id); if (subIds.length>2) subIds.shift(); }
-      render();
+    $("sheet").querySelectorAll("[data-front]").forEach(b=>b.onclick=()=>{
+      const id=b.dataset.front;
+      if (subIds[1]===id) subIds[1]=subIds[0]; // swap instead of duplicating
+      subIds[0]=id; render();
+    });
+    $("sheet").querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{
+      const id=b.dataset.back;
+      if (subIds[0]===id) subIds[0]=subIds[1];
+      subIds[1]=id; render();
     });
     $("sheet").querySelectorAll("[data-tee]").forEach(b=>b.onclick=()=>{ tee=b.dataset.tee; render(); });
     $("sheet").querySelectorAll("[data-green]").forEach(b=>b.onclick=()=>{ greenType=b.dataset.green; render(); });
     $("nrStart").onclick=async()=>{
-      if (subs.length>2 && subIds.length!==2){ guide("回るコースを2つ選んでください"); return; }
+      if (subs.length>1 && subIds.length!==2){ guide("前半・後半コースを選んでください"); return; }
       const holes=buildRoundHoles(course.data, subIds, tee, greenType);
       S.round={ id:uid(), date:$("nrDate").value||today, courseId, courseName:course.name,
         tee, greenType:greens.length?greenType:null, subIds, status:"in_progress", completedAt:null,
