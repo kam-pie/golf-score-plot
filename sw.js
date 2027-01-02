@@ -1,13 +1,14 @@
 // Offline cache for the golf score PWA (app shell only; course data and
 // scores live in IndexedDB on the device and are never cached here).
-// Navigations are network-first so updates reach the home-screen app when
-// online, while the cached copy keeps it fully usable offline.
-const CACHE = "golf-score-v10";
+// Cache-first: after one online open, the home-screen app launches and
+// records fully offline. Updates arrive through a new service worker
+// (cache version bump), which the page checks for on launch/resume.
+const CACHE = "golf-score-v11";
 const ASSETS = [
   "./",
-  "index.html",
-  "manifest.webmanifest",
-  "icon.svg",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./icon.svg",
 ];
 
 self.addEventListener("install", (e) => {
@@ -34,29 +35,16 @@ self.addEventListener("fetch", (e) => {
 
   if (e.request.mode === "navigate") {
     e.respondWith(
-      fetch(e.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("index.html", { ignoreSearch: true }))
+      caches.match("./index.html", { ignoreSearch: true }).then(
+        (hit) => hit || fetch(e.request)
+      )
     );
     return;
   }
 
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => {
-      const refresh = fetch(e.request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(e.request, copy));
-          }
-          return res;
-        })
-        .catch(() => hit);
-      return hit || refresh;
-    })
+    caches.match(e.request, { ignoreSearch: true }).then(
+      (hit) => hit || fetch(e.request)
+    )
   );
 });

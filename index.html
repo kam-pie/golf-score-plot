@@ -46,7 +46,7 @@
   #totalBtn { margin-left:auto; letter-spacing:.02em; padding:0 11px; font-size:12px; flex:none; }
   #totalBtn .totalNum { font-size:18px; font-weight:900; margin-right:6px; }
   #totalBtn small { font-size:12px; font-weight:800; color:#D7263D; letter-spacing:0; }
-  #menuBtn { width:52px; height:54px; padding:0; font-size:19px; flex:none; }
+  #menuBtn { width:52px; height:54px; padding:0; font-size:25px; flex:none; }
   #guidePill { position:absolute; top:calc(env(safe-area-inset-top,0px) + 78px); left:10px; max-width:calc(100% - 128px); overflow:hidden; text-overflow:ellipsis;
     z-index:6; display:none; background:#0E3B24; color:#F8FBF4; border:2px solid #F8FBF4;
     border-radius:12px; padding:9px 16px; font-size:14px; font-weight:800;
@@ -81,11 +81,23 @@
   .chip.disabled { opacity:.32; }
   #chips.flash .chip { animation:chipflash .5s ease 2; }
   @keyframes chipflash { 50% { background:#E9D8A6; } }
-  #dockRow { display:flex; margin-top:10px; }
-  #nextBtn { flex:1; border:2px solid #8F1226; border-radius:12px; height:54px; font-size:17.5px; font-weight:900;
+  #dockRow { display:flex; gap:8px; margin-top:10px; }
+  .holeNavBtn { border:2px solid #0E3B24; border-radius:12px; height:54px; padding:0 14px;
+    font-size:19px; font-weight:900; background:#EDF3E6; color:#0E3B24;
+    box-shadow:0 3px 0 rgba(10,42,26,.4); white-space:nowrap; }
+  .holeNavBtn:disabled { opacity:.35; box-shadow:none; }
+  #nextBtn { flex:1; border:2px solid #8F1226; border-radius:12px; height:54px; font-size:20px; font-weight:900;
     background:#D7263D; color:#fff; box-shadow:0 3px 0 rgba(90,8,22,.55); letter-spacing:.02em; }
   #nextBtn:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(90,8,22,.55); }
-  #edgeBtns { position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 212px); z-index:5;
+  #puttNavRow { display:flex; gap:8px; margin-top:8px; }
+  #puttNavRow button { flex:1; height:44px; }
+  #historyNav { position:absolute; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+    z-index:5; display:none; gap:8px; padding:10px; background:#F8FBF4;
+    border:2px solid #0E3B24; border-radius:20px; box-shadow:0 4px 0 rgba(10,42,26,.45); }
+  #historyNav.on { display:flex; }
+  #historyNav button { flex:1; height:52px; }
+  #historyNav #historyNextBtn { flex:1.35; border-color:#8F1226; background:#D7263D; color:#fff; }
+  #edgeBtns { position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 230px); z-index:5;
     display:flex; gap:6px; }
   #edgeBtns button { border:2px solid #0E3B24; border-radius:11px; height:38px; padding:0 14px; font-size:12.5px; font-weight:800;
     background:#F8FBF4; color:#0E3B24; box-shadow:0 3px 0 rgba(10,42,26,.4); }
@@ -104,17 +116,56 @@
   #cupInBtn { width:100%; margin-top:10px; border:2px solid #8F1226; border-radius:12px; height:56px; font-size:17.5px;
     font-weight:900; background:#D7263D; color:#fff; box-shadow:0 3px 0 rgba(90,8,22,.55); }
   #cupInBtn:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(90,8,22,.55); }
-  /* sheets: paper, ruled like a scorecard */
-  .sheetWrap { position:absolute; inset:0; z-index:20; background:rgba(10,42,26,.55); display:none; align-items:flex-end; }
-  .sheetWrap.on { display:flex; }
-  .sheet { background:#F8FBF4; color:#0E3B24; width:100%; max-height:86dvh; overflow-y:auto;
-    border-radius:22px 22px 0 0; border-top:3px solid #0E3B24;
-    padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px); }
-  .sheet h2 { margin:0 0 14px; font-size:19px; font-weight:900; color:#0E3B24;
+  /* full-screen pages (not modals): paper scorecard, slide transition */
+  #pageWrap { position:absolute; inset:0; z-index:30; background:#F8FBF4; color:#0E3B24;
+    display:flex; flex-direction:column; transform:translateX(102%); visibility:hidden;
+    transition:transform .28s cubic-bezier(.32,.72,.24,1), visibility 0s .28s;
+    box-shadow:-12px 0 32px rgba(10,42,26,.28); }
+  #pageWrap.on { transform:translateX(0); visibility:visible; transition:transform .28s cubic-bezier(.32,.72,.24,1); }
+  #pageHeader { flex:none; display:flex; align-items:center; gap:10px;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;
+    background:#F8FBF4; border-bottom:2px solid #0E3B24; }
+  #pageBackBtn { border:1.5px solid #B9CCB2; background:#EDF3E6; color:#0E3B24;
+    border-radius:11px; height:42px; padding:0 14px; font-size:15px; font-weight:900; }
+  #pageBackBtn:disabled { opacity:.35; }
+  #pageTitle { font-size:20px; font-weight:900; border-left:7px solid #D7263D; padding-left:10px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #sheet { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 22px); }
+  #sheet h2 { margin:0 0 14px; font-size:19px; font-weight:900; color:#0E3B24;
     border-left:7px solid #D7263D; padding-left:10px; }
-  .sheet h3 { color:#0E3B24; }
-  .sheet .close { float:right; border:1.5px solid #B9CCB2; background:#EDF3E6; border-radius:10px;
-    width:36px; height:36px; font-size:15px; font-weight:800; color:#0E3B24; }
+  #sheet h3 { color:#0E3B24; }
+  #sheet .close { display:none; }
+  /* home screen */
+  #homeScreen { position:absolute; inset:0; z-index:25; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    background:linear-gradient(170deg,#1E5636 0%,#17452B 58%,#0E3B24 100%); color:#F8FBF4;
+    opacity:0; visibility:hidden; transform:translateY(10px);
+    transition:opacity .22s, transform .22s, visibility 0s .22s; }
+  #homeScreen.on { opacity:1; visibility:visible; transform:none; transition:opacity .22s, transform .22s; }
+  #homeContent { padding:calc(env(safe-area-inset-top,0px) + 22px) 16px calc(env(safe-area-inset-bottom,0px) + 24px); }
+  .homeKicker { font-size:12px; font-weight:900; letter-spacing:.14em; color:#B9D8AE; }
+  .homeTitle { font-size:34px; line-height:1.15; font-weight:900; margin:4px 0 18px; }
+  .homeSub { font-size:13px; font-weight:700; color:#D7EAD2; margin-bottom:18px; }
+  .homeCard { background:#F8FBF4; color:#0E3B24; border:2px solid #0E3B24; border-radius:18px;
+    padding:16px; margin-bottom:12px; box-shadow:inset 0 7px 0 #D7263D, 0 4px 0 rgba(0,0,0,.28); }
+  .homeCard h2 { font-size:15px; margin:0 0 8px; }
+  .homeCourse { font-size:21px; font-weight:900; line-height:1.3; }
+  .homeMeta { font-size:13px; font-weight:700; color:#5A7263; margin-top:3px; line-height:1.55; }
+  .homeActions { display:flex; gap:8px; margin-top:13px; }
+  .homeActions .primary, .homeActions .ghost { margin-top:0; }
+  .homeActions .primary { flex:1.45; }
+  .homeActions .ghost { flex:1; }
+  .homeGrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 12px; }
+  .homeMenuBtn { text-align:left; border:2px solid #0E3B24; border-radius:16px; padding:20px 14px;
+    background:#F8FBF4; color:#0E3B24; box-shadow:0 4px 0 rgba(0,0,0,.28); }
+  .homeMenuBtn b { display:block; font-size:17px; font-weight:900; }
+  .homeMenuBtn small { display:block; margin-top:4px; font-size:12px; font-weight:700; color:#5A7263; line-height:1.45; }
+  .homeSectionTitle { font-size:14px; font-weight:900; margin:18px 2px 8px; color:#F8FBF4; }
+  .statusBadge { display:inline-block; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:900;
+    vertical-align:2px; margin-left:6px; }
+  .statusBadge.inProgress { background:#E9D8A6; color:#6B5310; }
+  .statusBadge.completed { background:#DDEED8; color:#1E5636; }
+  .homeFoot { text-align:center; font-size:12px; font-weight:700; color:#B9D8AE; margin-top:16px; line-height:1.7; }
   .menuItem { display:block; width:100%; text-align:left; border:1.5px solid #B9CCB2; background:#fff;
     border-radius:13px; padding:15px; font-size:16px; font-weight:800; color:#0E3B24; margin-bottom:8px; }
   .menuItem small { display:block; font-size:12px; font-weight:600; color:#5A7263; margin-top:2px; }
@@ -142,9 +193,9 @@
     background:#D7263D; color:#fff; margin-top:6px; box-shadow:0 3px 0 rgba(90,8,22,.5); }
   .ghost { width:100%; border:2px solid #0E3B24; border-radius:12px; padding:13px;
     font-size:15px; font-weight:800; background:#fff; color:#0E3B24; margin-top:8px; }
-  .courseRow, .roundRow { display:flex; align-items:center; gap:8px; background:#fff;
+  .courseRow, .roundRow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:#fff;
     border:1.5px solid #B9CCB2; border-radius:13px; padding:12px; margin-bottom:8px; }
-  .courseRow .grow, .roundRow .grow { flex:1; min-width:0; }
+  .courseRow .grow, .roundRow .grow { flex:1 1 190px; min-width:0; }
   .courseRow b, .roundRow b { font-size:15px; color:#0E3B24; }
   .courseRow small, .roundRow small { display:block; color:#5A7263; font-size:12px; }
   .smallBtn { border:none; border-radius:9px; padding:9px 13px; font-weight:800; font-size:13px;
@@ -164,7 +215,7 @@
     transform:translateX(-50%) translateY(20px);
     background:#0E3B24; color:#F8FBF4; border:2px solid #F8FBF4;
     border-radius:12px; padding:10px 18px; font-size:14px; font-weight:800;
-    opacity:0; pointer-events:none; transition:.25s; z-index:30; white-space:nowrap;
+    opacity:0; pointer-events:none; transition:.25s; z-index:50; white-space:nowrap;
     max-width:92%; overflow:hidden; text-overflow:ellipsis; box-shadow:0 3px 0 rgba(10,42,26,.45); }
   #toast.on { opacity:1; transform:translateX(-50%); }
   .penSheetBtns { display:flex; flex-direction:column; gap:8px; }
@@ -189,17 +240,21 @@
       <button id="holeBtn">-</button>
     </div>
     <button class="pill" id="totalBtn">− TOTAL</button>
-    <button class="pill" id="menuBtn" aria-label="メニュー">☰</button>
+    <button class="pill" id="menuBtn" aria-label="ホームへ">⌂</button>
   </div>
   <button id="cancelBtn">✕ やめる</button>
   <div id="guidePill"></div>
-  <div id="historyBar"><span>履歴表示中</span><button id="historyBackBtn">記録中のラウンドに戻る</button></div>
+  <div id="historyBar"><span>履歴表示中</span><button id="historyListBtn">履歴一覧</button><button id="historyHomeBtn">ホーム</button></div>
   <div id="puttPanel">
     <div class="row"><span class="lbl" id="puttLbl"></span>
       <button class="mini" id="puttUndoBtn">↩ 戻す</button>
       <button class="mini" id="puttViewBtn">全体</button></div>
     <div class="row" id="puttNums" style="margin-top:8px"></div>
     <button id="cupInBtn">カップイン</button>
+    <div id="puttNavRow">
+      <button class="holeNavBtn" id="puttPrevBtn" aria-label="前のホール">‹</button>
+      <button class="holeNavBtn" id="puttNextBtn" aria-label="次のホール">›</button>
+    </div>
   </div>
   <div id="edgeBtns">
     <button id="undoBtn">↩ 戻す</button>
@@ -208,7 +263,8 @@
   <div id="dock">
     <div id="chips"></div>
     <div id="dockRow">
-      <button id="nextBtn">次のホール ›</button>
+      <button class="holeNavBtn" id="dockPrevBtn" aria-label="前のホール">‹</button>
+      <button id="nextBtn" aria-label="次のホール">›</button>
     </div>
   </div>
   <div id="emptyState"><div class="card">
@@ -217,8 +273,17 @@
     <button class="primary" id="emptyImportBtn">コースJSONを読み込む</button>
     <button class="ghost" id="emptyBackupBtn">バックアップから復元</button>
   </div></div>
+  <div id="historyNav">
+    <button class="holeNavBtn" id="historyPrevBtn" aria-label="前のホール">‹</button>
+    <button class="holeNavBtn" id="historyScoreBtn">スコアカード</button>
+    <button class="holeNavBtn" id="historyNextBtn" aria-label="次のホール">›</button>
+  </div>
+  <div id="homeScreen"><div id="homeContent"></div></div>
+  <div id="pageWrap">
+    <div id="pageHeader"><button id="pageBackBtn">‹ 戻る</button><div id="pageTitle"></div></div>
+    <div id="sheet"></div>
+  </div>
   <div id="toast"></div>
-  <div class="sheetWrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
   <input type="file" id="courseFile" accept=".json,application/json" style="display:none" />
   <input type="file" id="backupFile" accept=".json,application/json" style="display:none" />
 </div>
@@ -409,6 +474,7 @@ const S = {
   view: { cx:500, cy:500, scale:0.8 }, manualView:false, greenZoom:false,
   historyView: null, // {round, holeIdx} read-only
   preFocusView: null, sheetLocked: false,
+  route: "home", pageStack: [], suppressHomeResume: false, hiddenAt: 0,
 };
 const $ = id=>document.getElementById(id);
 const canvas = $("map"), ctx = canvas.getContext("2d");
@@ -433,12 +499,54 @@ function curRec(){
   if (!r.records[i]) r.records[i] = { shots:[], puttsOnly:null, holed:false };
   return r.records[i];
 }
-async function saveRound(){
-  if (!S.round) return;
-  S.round.updatedAt = Date.now();
-  await store.putRound(JSON.parse(JSON.stringify(S.round)));
-  const i = S.rounds.findIndex(r=>r.id===S.round.id);
-  if (i>=0) S.rounds[i] = S.round; else S.rounds.push(S.round);
+async function saveRoundRecord(r){
+  if (!r) return;
+  r.updatedAt = Date.now();
+  await store.putRound(JSON.parse(JSON.stringify(r)));
+  const i = S.rounds.findIndex(x=>x.id===r.id);
+  if (i>=0) S.rounds[i] = r; else S.rounds.push(r);
+}
+async function saveRound(){ if (S.round) await saveRoundRecord(S.round); }
+function allHoled(r){ return !!r?.holes?.length && r.holes.every((h,i)=>recordStats(r.records[i]).holed); }
+function roundStatus(r){
+  if (!r) return "in_progress";
+  if (r.status==="completed" || r.status==="in_progress") return r.status;
+  return allHoled(r) ? "completed" : "in_progress";
+}
+function roundSummary(r){
+  let entered=0, holed=0, strokes=0, par=0, putts=0;
+  r.holes.forEach((h,i)=>{
+    const st=recordStats(r.records[i]);
+    if (st.started) entered++;
+    if (st.holed){ holed++; strokes+=st.strokes; par+=h.par; putts+=st.putts; }
+  });
+  return { entered, holed, strokes, par, putts, total:r.holes.length };
+}
+async function completeRound(r, opts={}){
+  if (!r || roundStatus(r)==="completed") return false;
+  const sum=roundSummary(r);
+  if (!opts.skipConfirm && !confirm(
+    `このラウンドを完了にしますか？\n${r.courseName}・${r.date}\n入力済み ${sum.entered}/${sum.total}ホール（未入力のホールはそのまま残ります）`)) return false;
+  r.status="completed"; r.completedAt=Date.now();
+  await saveRoundRecord(r);
+  if (S.round?.id===r.id) await store.setMeta("currentRoundId", null);
+  return true;
+}
+async function reopenRound(r){
+  if (!r) return;
+  r.status="in_progress"; r.completedAt=null;
+  S.round=r; S.historyView=null;
+  const firstOpen=r.holes.findIndex((h,i)=>!recordStats(r.records[i]).holed);
+  S.holeIdx=firstOpen>=0?firstOpen:0;
+  await saveRoundRecord(r);
+  await store.setMeta("currentRoundId", r.id);
+  await store.setMeta("currentHole", S.holeIdx);
+}
+async function markRoundEdited(r){
+  if (r && roundStatus(r)==="completed" && !allHoled(r)){
+    r.status="in_progress"; r.completedAt=null;
+    if (S.round?.id===r.id) await store.setMeta("currentRoundId", r.id);
+  }
 }
 let toastTimer=null;
 function toast(msg){
@@ -485,13 +593,13 @@ function boundsOf(hole){
    behind the dock on device.) Heights of panels that are currently
    hidden are cached from when they were last visible, because framing
    is often decided just before refresh() shows/hides them. */
-const measuredUI={ dockH:196, puttH:196, safeTop:0, safeBottom:0 };
+const measuredUI={ dockH:196, puttH:240, historyNavH:84, safeTop:0, safeBottom:0 };
 function visibleRect(mode="dock"){
   const appR=$("app").getBoundingClientRect();
   const rel=r=>({ top:r.top-appR.top, bottom:r.bottom-appR.top, height:r.height });
   const pill=rel($("holePill").getBoundingClientRect());
   if (pill.height) measuredUI.safeTop=Math.max(0, pill.top-10);
-  const dockEl=$("dock"), puttEl=$("puttPanel");
+  const dockEl=$("dock"), puttEl=$("puttPanel"), historyNavEl=$("historyNav");
   const dockShown=!dockEl.classList.contains("hidden") && !dockEl.classList.contains("retreat");
   const puttShown=puttEl.classList.contains("on");
   if (dockShown){
@@ -501,6 +609,10 @@ function visibleRect(mode="dock"){
   if (puttShown){
     const q=rel(puttEl.getBoundingClientRect());
     if (q.height){ measuredUI.puttH=q.height; measuredUI.safeBottom=Math.max(0,H-8-q.bottom); }
+  }
+  if (historyNavEl.classList.contains("on")){
+    const q=rel(historyNavEl.getBoundingClientRect());
+    if (q.height){ measuredUI.historyNavH=q.height; measuredUI.safeBottom=Math.max(0,H-8-q.bottom); }
   }
   let top=rel($("topbar").getBoundingClientRect()).bottom+10;
   let bottomLimit;
@@ -512,7 +624,10 @@ function visibleRect(mode="dock"){
     bottomLimit=puttShown ? rel(puttEl.getBoundingClientRect()).top-10
                           : H-measuredUI.safeBottom-8-measuredUI.puttH-10;
   } else { // dock: whichever bottom panel will be on screen
-    if (dockShown) bottomLimit=rel(dockEl.getBoundingClientRect()).top-10;
+    if (S.historyView) bottomLimit=historyNavEl.classList.contains("on")
+      ? rel(historyNavEl.getBoundingClientRect()).top-10
+      : H-measuredUI.safeBottom-8-measuredUI.historyNavH-10;
+    else if (dockShown) bottomLimit=rel(dockEl.getBoundingClientRect()).top-10;
     else if (puttShown) bottomLimit=rel(puttEl.getBoundingClientRect()).top-10;
     else bottomLimit=H-measuredUI.safeBottom-8-measuredUI.dockH-10;
   }
@@ -823,7 +938,7 @@ function refresh(){
   const e=curHoleEntry(), r=curRound();
   // No round in progress: show guidance card (never a bare green map).
   const noRound = !r && !S.historyView;
-  $("emptyState").classList.toggle("on", noRound);
+  $("emptyState").classList.remove("on");
   if (noRound){
     if (S.courses.length){
       $("emptyText").innerHTML = `コースが${S.courses.length}件登録されています。<br>コースを選んでラウンドを開始してください。`;
@@ -871,10 +986,29 @@ function refresh(){
     c.classList.toggle("disabled", !!recNow && (recNow.holed || (c.dataset.type==="green" && onGreen(recNow))));
   });
   $("historyBar").classList.toggle("on", !!S.historyView);
+  $("historyNav").classList.toggle("on", !!S.historyView);
   if (S.historyView){
     $("dock").classList.add("hidden");
     $("puttPanel").classList.remove("on");
   }
+  // Large prev/next hole buttons in every map mode.
+  const holeIdxNow=S.historyView?S.historyView.holeIdx:S.holeIdx;
+  const holeMax=r?r.holes.length-1:0;
+  for (const id of ["prevBtn","dockPrevBtn","puttPrevBtn","historyPrevBtn"])
+    $(id).disabled = !r || holeIdxNow<=0;
+  for (const id of ["puttNextBtn","historyNextBtn"])
+    $(id).disabled = !r || holeIdxNow>=holeMax;
+  const destLabel=i=>{
+    const h=r?.holes[i]; if(!h) return "";
+    const sub=(h.subcourse && h.subcourse!=="out" && h.subcourse!=="in")
+      ? (h.subName||"").replace(/コース$/,"") : "";
+    return `${sub}${h.number}H`;
+  };
+  const prevText=holeIdxNow>0?`‹ ${destLabel(holeIdxNow-1)}`:"‹";
+  const nextText=holeIdxNow<holeMax?`${destLabel(holeIdxNow+1)} ›`:"›";
+  for (const id of ["dockPrevBtn","puttPrevBtn","historyPrevBtn"]) $(id).textContent=prevText;
+  for (const id of ["puttNextBtn","historyNextBtn"]) $(id).textContent=nextText;
+  $("nextBtn").textContent = r && holeIdxNow>=holeMax ? "スコアカード ›" : nextText;
   const focusing = !!(S.selType || S.pendingDrop);
   $("dock").classList.toggle("retreat", focusing);
   const ff=$("focusFrame");
@@ -902,7 +1036,7 @@ function refresh(){
 }
 function selectType(type){
   if (S.historyView) return;
-  if (!curRound()){ openNewRound(); return; }
+  if (!curRound()){ showHome(); return; }
   const rec=curRec(); if (rec.holed){ guide("このホールは終了しています"); return; }
   if (type==="green" && onGreen(rec)){ guide("グリーン上です。マップをタップしてパット"); return; }
   if (!S.selType && !S.pendingDrop) S.preFocusView={ view:{...S.view}, greenZoom:S.greenZoom, manualView:S.manualView };
@@ -1032,7 +1166,13 @@ async function registerPutt(world, cupIn=false){
 function finishHole(e, rec){
   const st=recordStats(rec);
   toast(`${e.number}H ${st.strokes}打（パット${st.putts}）`);
-  setTimeout(()=>{ if (curRec()===rec && rec.holed) goHole(S.holeIdx+1); }, 700);
+  setTimeout(async ()=>{
+    if (curRec()!==rec || !rec.holed) return;
+    if (S.round && allHoled(S.round)){
+      await completeRound(S.round, {skipConfirm:true});
+      navigate(openScorecard);
+    } else goHole(S.holeIdx+1);
+  }, 700);
 }
 async function puttsOnly(n){
   const e=curHoleEntry(), rec=curRec();
@@ -1048,6 +1188,7 @@ async function undo(){
   if (rec.puttsOnly!=null){ rec.puttsOnly=null; rec.holed=false; }
   else if (rec.shots.length){ rec.shots.pop(); rec.holed=false; }
   else { guide("戻すものがありません"); return; }
+  await markRoundEdited(S.round);
   S.selType=null;
   if (onGreen(rec)) frameBallPin(); else frameWhole();
   await saveRound(); refresh();
@@ -1057,7 +1198,7 @@ function goHole(i){
   const max=r.holes.length-1;
   if (S.historyView){ S.historyView.holeIdx=clamp(i,0,max); }
   else {
-    if (i>max){ openScorecard(); return; }
+    if (i>max){ navigate(openScorecard); return; }
     S.holeIdx=clamp(i,0,max);
     store.setMeta("currentHole", S.holeIdx);
   }
@@ -1175,18 +1316,187 @@ function handleTap(screenPt){
 </script>
 <script>
 "use strict";
-/* ================= sheets ================= */
+/* ================= full-screen pages & home =================
+   Pages are real screen transitions with a back stack, not modals.
+   The map (recording / history viewing) and the home screen are the
+   two base screens; every other screen is pushed on top of one. */
+function setHash(route){
+  try { history.replaceState(null,"","#/"+route); } catch {}
+}
 function openSheet(html, opts={}){
   S.sheetLocked=!!opts.locked;
   $("toast").classList.remove("on");
+  let title=opts.title||"";
+  const m=html.match(/<h2>([\s\S]*?)<\/h2>/);
+  if (!title && m) title=m[1].replace(/<[^>]+>/g,"").trim();
+  html=html.replace(/<button class="close" data-close>[\s\S]*?<\/button>/,"")
+           .replace(/<h2>[\s\S]*?<\/h2>/,"");
+  $("pageTitle").textContent=title;
+  $("pageBackBtn").disabled=S.sheetLocked;
+  $("pageBackBtn").style.visibility=S.sheetLocked?"hidden":"visible";
   $("sheet").innerHTML=html;
-  $("sheetWrap").classList.add("on");
-  $("sheet").querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheet);
+  $("sheet").scrollTop=0;
+  $("pageWrap").classList.add("on");
+  $("sheet").querySelectorAll("[data-close]").forEach(b=>b.onclick=backPage);
 }
-function closeSheet(){ S.sheetLocked=false; $("sheetWrap").classList.remove("on"); }
-$("sheetWrap").addEventListener("click", ev=>{
-  if (ev.target.id==="sheetWrap" && !S.sheetLocked) closeSheet();
-});
+function closeSheet(){
+  S.sheetLocked=false; S.pageStack=[];
+  $("pageWrap").classList.remove("on");
+}
+function navigate(renderFn, opts={}){
+  if (opts.replace && S.pageStack.length) S.pageStack[S.pageStack.length-1]={renderFn};
+  else S.pageStack.push({renderFn});
+  renderFn();
+}
+function backPage(){
+  if (S.sheetLocked) return;
+  S.pageStack.pop();
+  const top=S.pageStack[S.pageStack.length-1];
+  if (top){ top.renderFn(); return; }
+  $("pageWrap").classList.remove("on");
+  if (S.route==="home") renderHome();
+  else refresh();
+}
+function showHome(){
+  S.route="home"; setHash("home");
+  S.historyView=null; S.selType=null; S.pendingDrop=null;
+  closeSheet();
+  renderHome();
+  $("homeScreen").classList.add("on");
+  refresh();
+}
+function enterRound(){
+  if (!S.round){ showHome(); return; }
+  if (roundStatus(S.round)==="completed"){ viewHistoryRound(S.round); return; }
+  S.route="round"; setHash("round");
+  S.historyView=null; S.selType=null; S.pendingDrop=null;
+  closeSheet();
+  $("homeScreen").classList.remove("on");
+  const rec=curRec();
+  if (rec && onGreen(rec)) frameBallPin(); else frameWhole();
+  refresh();
+}
+function viewHistoryRound(r){
+  if (!r) return;
+  S.route="history"; setHash("history");
+  S.historyView={ round:r, holeIdx:0 };
+  S.selType=null; S.pendingDrop=null;
+  closeSheet();
+  $("homeScreen").classList.remove("on");
+  frameWhole(); refresh();
+}
+function statusBadge(r){
+  return roundStatus(r)==="completed"
+    ? `<span class="statusBadge completed">完了</span>`
+    : `<span class="statusBadge inProgress">記録中</span>`;
+}
+function roundMetaText(r){
+  const sum=roundSummary(r);
+  const score=sum.holed?`${sum.strokes}打（${sum.strokes-sum.par>0?"+":""}${sum.strokes-sum.par}）・パット${sum.putts}`:"スコア未入力";
+  return `${esc(r.date)}・入力 ${sum.entered}/${sum.total}ホール・${score}`;
+}
+function renderHome(){
+  const inProgress=[...S.rounds].filter(r=>roundStatus(r)==="in_progress")
+    .sort((a,b)=>((b.id===S.round?.id)-(a.id===S.round?.id)) || b.createdAt-a.createdAt);
+  const recent=[...S.rounds].filter(r=>roundStatus(r)==="completed")
+    .sort((a,b)=>b.createdAt-a.createdAt).slice(0,3);
+  const current=inProgress.find(r=>r.id===S.round?.id)||inProgress[0]||null;
+  const others=inProgress.filter(r=>r!==current);
+  const continueCard=current?`
+    <div class="homeCard">
+      <div class="homeCourse">${esc(current.courseName)}${statusBadge(current)}</div>
+      <div class="homeMeta">${roundMetaText(current)}</div>
+      <div class="homeActions">
+        <button class="primary" id="homeContinue">ラウンドを続ける</button>
+        <button class="ghost" id="homeComplete">完了にする</button>
+      </div>
+    </div>`:"";
+  const noCourseCard=!S.courses.length?`
+    <div class="homeCard">
+      <div class="homeActions" style="margin-top:0">
+        <button class="primary" id="homeImportCourse">コースJSONを読み込む</button>
+        <button class="ghost" id="homeRestore">バックアップから復元</button>
+      </div>
+    </div>`:"";
+  const otherRows=others.map(r=>`
+    <div class="roundRow"><div class="grow"><b>${esc(r.courseName)}</b>${statusBadge(r)}
+      <small>${roundMetaText(r)}</small></div>
+      <button class="smallBtn" data-home-resume="${r.id}">続ける</button>
+      <button class="smallBtn" data-home-complete="${r.id}">完了</button></div>`).join("");
+  const recentRows=recent.map(r=>`
+    <div class="roundRow"><div class="grow"><b>${esc(r.courseName)}</b>${statusBadge(r)}
+      <small>${roundMetaText(r)}</small></div>
+      <button class="smallBtn" data-home-view="${r.id}">見る</button></div>`).join("");
+  $("homeContent").innerHTML=`
+    <div class="homeTitle">ゴルフスコア</div>
+    ${continueCard}${noCourseCard}
+    <div class="homeGrid">
+      <button class="homeMenuBtn" id="homeNew"><b>新しいラウンド</b></button>
+      <button class="homeMenuBtn" id="homeHistory"><b>履歴</b></button>
+      <button class="homeMenuBtn" id="homeCourses"><b>コース管理</b></button>
+      <button class="homeMenuBtn" id="homeBackup"><b>バックアップ</b></button>
+    </div>
+    ${others.length?`<div class="homeSectionTitle">記録中</div>${otherRows}`:""}
+    ${recent.length?`<div class="homeSectionTitle">完了</div>${recentRows}`:""}
+    <div class="homeFoot">v11</div>`;
+  const byId=id=>S.rounds.find(r=>r.id===id);
+  if (current){
+    $("homeContinue").onclick=async()=>{
+      if (S.round?.id!==current.id) await reopenRound(current);
+      enterRound();
+    };
+    $("homeComplete").onclick=async()=>{
+      if (await completeRound(current)){ renderHome(); toast("ラウンドを完了にしました"); }
+    };
+  }
+  if (!S.courses.length){
+    $("homeImportCourse").onclick=()=>pickFile("courseFile");
+    $("homeRestore").onclick=()=>pickFile("backupFile");
+  }
+  $("homeNew").onclick=()=>navigate(()=>openNewRound());
+  $("homeHistory").onclick=()=>navigate(openHistory);
+  $("homeCourses").onclick=()=>navigate(openCourseMgmt);
+  $("homeBackup").onclick=()=>navigate(openBackupPage);
+  $("homeContent").querySelectorAll("[data-home-resume]").forEach(b=>b.onclick=async()=>{
+    await reopenRound(byId(b.dataset.homeResume)); enterRound();
+  });
+  $("homeContent").querySelectorAll("[data-home-complete]").forEach(b=>b.onclick=async()=>{
+    if (await completeRound(byId(b.dataset.homeComplete))){ renderHome(); toast("ラウンドを完了にしました"); }
+  });
+  $("homeContent").querySelectorAll("[data-home-view]").forEach(b=>b.onclick=()=>{
+    viewHistoryRound(byId(b.dataset.homeView));
+  });
+  updateOfflineStatus();
+}
+async function updateOfflineStatus(){
+  const el=$("offlineStatus"); if(!el) return;
+  try {
+    if (!("serviceWorker" in navigator) || !("caches" in window)) throw new Error("unsupported");
+    await navigator.serviceWorker.ready;
+    const keys=await caches.keys();
+    let ok=false;
+    for (const k of keys){
+      const c=await caches.open(k);
+      if (await c.match("index.html",{ignoreSearch:true})) { ok=true; break; }
+    }
+    el.textContent=ok?"オフライン準備OK（機内モードでも起動できます）":"オンラインで一度開くとオフライン準備が完了します";
+  } catch {
+    el.textContent="オフライン準備は未完了です";
+  }
+}
+function pickFile(id){
+  S.suppressHomeResume=true;
+  $(id).click();
+  setTimeout(()=>{ S.suppressHomeResume=false; }, 60000);
+}
+function openBackupPage(){
+  openSheet(`<h2>バックアップ</h2>
+    <button class="menuItem" id="bkExport">バックアップ書き出し<small>記録＋コースを1つのJSONに</small></button>
+    <button class="menuItem" id="bkRestore">バックアップ読み込み<small>機種変更・復元用</small></button>
+    <p class="emptyNote">データはこの端末の中だけに保存されます。機種変更や万一の消失に備えて、ときどき書き出しておくのがおすすめです。</p>`);
+  $("bkExport").onclick=exportBackup;
+  $("bkRestore").onclick=()=>pickFile("backupFile");
+}
 const esc = s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function holeLabel(h){
@@ -1242,28 +1552,33 @@ function cardTable(r){
 }
 function openScorecard(){
   const r=curRound(); if(!r) return;
-  openSheet(`<button class="close" data-close>✕</button>
-    <h2>スコアカード</h2><div class="emptyNote">${esc(r.courseName)}・${esc(r.date)}</div>${cardTable(r)}
-    ${S.historyView?"":`<button class="ghost" id="scShots">ショット記録（このホール）</button>`}`);
-  const b=$("scShots"); if (b) b.onclick=()=>openShotSheet();
+  const status=roundStatus(r);
+  openSheet(`<h2>スコアカード</h2>
+    <div class="emptyNote">${esc(r.courseName)}・${esc(r.date)} ${statusBadge(r)}</div>${cardTable(r)}
+    ${S.historyView?"":`<button class="ghost" id="scShots">ショット記録（このホール）</button>`}
+    ${status==="in_progress"
+      ? `<button class="primary" id="scComplete">このラウンドを完了にする</button>
+         <p class="emptyNote">途中までしか入力できていないラウンドでも、入力済みの内容のまま完了にできます。</p>`
+      : `<button class="ghost" id="scReopen">記録中に戻して続きを入力する</button>`}
+    <button class="ghost" id="scHome">ホームへ</button>`);
+  const b=$("scShots"); if (b) b.onclick=()=>navigate(()=>openShotSheet());
+  const comp=$("scComplete");
+  if (comp) comp.onclick=async()=>{
+    if (await completeRound(r)){ showHome(); toast("ラウンドを完了にしました"); }
+  };
+  const re=$("scReopen");
+  if (re) re.onclick=async()=>{ await reopenRound(r); enterRound(); };
+  $("scHome").onclick=showHome;
 }
 function openMenu(){
-  openSheet(`<button class="close" data-close>✕</button><h2>メニュー</h2>
-    <button class="menuItem" id="mNew">新しいラウンド<small>コース・ティー・グリーンを選んで開始</small></button>
-    <button class="menuItem" id="mCourses">コース管理<small>コースJSONの読み込み・一覧・削除（${S.courses.length}件登録）</small></button>
-    <button class="menuItem" id="mHistory">履歴<small>過去のラウンドを見る</small></button>
+  openSheet(`<h2>メニュー</h2>
+    <button class="menuItem" id="mHome">ホーム<small>ラウンドの続き・履歴・コース管理へ</small></button>
     <button class="menuItem" id="mScore">スコアカード</button>
     <button class="menuItem" id="mShots">ショット記録<small>このホールのショットの削除・種類変更</small></button>
-    <button class="menuItem" id="mBackup">バックアップ書き出し<small>記録＋コースを1つのJSONに</small></button>
-    <button class="menuItem" id="mRestore">バックアップ読み込み<small>機種変更・復元用</small></button>
-    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v10</p>`);
-  $("mNew").onclick=()=>openNewRound();
-  $("mCourses").onclick=openCourseMgmt;
-  $("mHistory").onclick=openHistory;
-  $("mScore").onclick=openScorecard;
-  $("mShots").onclick=()=>openShotSheet();
-  $("mBackup").onclick=exportBackup;
-  $("mRestore").onclick=()=>$("backupFile").click();
+    <p class="emptyNote" style="text-align:center;margin:10px 0 0">アプリ版 v11</p>`);
+  $("mHome").onclick=showHome;
+  $("mScore").onclick=()=>navigate(openScorecard,{replace:true});
+  $("mShots").onclick=()=>navigate(()=>openShotSheet(),{replace:true});
 }
 /* ---- shot record sheet (1) ---- */
 function openShotSheet(holeIdx){
@@ -1295,10 +1610,12 @@ function openShotSheet(holeIdx){
   $("sheet").querySelectorAll("[data-delshot]").forEach(b=>b.onclick=async()=>{
     rec.shots.splice(+b.dataset.delshot,1);
     rec.holed=false;
+    await markRoundEdited(r);
     await saveRound(); refresh(); openShotSheet(idx);
   });
   const dp=$("delPuttsOnly");
   if (dp) dp.onclick=async()=>{ rec.puttsOnly=null; rec.holed=false;
+    await markRoundEdited(r);
     await saveRound(); refresh(); openShotSheet(idx); };
   $("sheet").querySelectorAll("[data-shottype]").forEach(sel=>sel.onchange=async()=>{
     const sh=rec.shots[+sel.dataset.shottype], t=sel.value;
@@ -1312,6 +1629,7 @@ function openShotSheet(holeIdx){
       sh.penalty=0; sh.handling=null; sh.dropX=null; sh.dropY=null;
     }
     if (t!=="putt") rec.holed=false;
+    await markRoundEdited(r);
     await saveRound(); refresh(); openShotSheet(idx);
   });
 }
@@ -1329,7 +1647,7 @@ function openCourseMgmt(){
     ${rows||`<p class="emptyNote">まだコースが登録されていません。コースデータ（JSONファイル）を読み込んでください。</p>`}
     <button class="primary" id="addCourse">＋ コースJSONを読み込む</button>
     <p class="emptyNote">同じコースを読み込むと、確認のうえ上書き更新されます。過去の記録はそのまま残ります。</p>`);
-  $("addCourse").onclick=()=>$("courseFile").click();
+  $("addCourse").onclick=()=>pickFile("courseFile");
   $("sheet").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
     const c=S.courses.find(x=>x.id===b.dataset.del);
     if (!confirm(`「${c.name}」を削除しますか？\n過去のラウンド記録は残ります。`)) return;
@@ -1337,7 +1655,7 @@ function openCourseMgmt(){
     S.courses=S.courses.filter(x=>x.id!==c.id);
     openCourseMgmt(); refresh(); guide("削除しました");
   });
-  $("sheet").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>openNewRound(b.dataset.play));
+  $("sheet").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>navigate(()=>openNewRound(b.dataset.play)));
 }
 async function importCourseFile(file){
   let data;
@@ -1356,7 +1674,7 @@ async function importCourseFile(file){
   // Guide straight into starting a round on the imported course,
   // instead of dropping the user on an empty map. (No toast over the sheet.)
   refresh();
-  openNewRound(id);
+  S.pageStack=[]; navigate(()=>openNewRound(id));
 }
 /* ---- new round ---- */
 function openNewRound(preselectId){
@@ -1396,13 +1714,13 @@ function openNewRound(preselectId){
       if (subs.length>2 && subIds.length!==2){ guide("回るコースを2つ選んでください"); return; }
       const holes=buildRoundHoles(course.data, subIds, tee, greenType);
       S.round={ id:uid(), date:$("nrDate").value||today, courseId, courseName:course.name,
-        tee, greenType:greens.length?greenType:null, subIds,
+        tee, greenType:greens.length?greenType:null, subIds, status:"in_progress", completedAt:null,
         holes, records:{}, createdAt:Date.now(), updatedAt:Date.now() };
       S.holeIdx=0; S.historyView=null; S.selType=null; S.pendingDrop=null;
       await saveRound();
       await store.setMeta("currentRoundId", S.round.id);
       await store.setMeta("currentHole", 0);
-      closeSheet(); frameWhole(); refresh();
+      enterRound();
       guide("ラウンド開始");
     };
   }
@@ -1410,30 +1728,40 @@ function openNewRound(preselectId){
 }
 /* ---- history ---- */
 function openHistory(){
-  const rounds=[...S.rounds].sort((a,b)=>b.createdAt-a.createdAt);
+  const rounds=[...S.rounds].sort((a,b)=>{
+    const sa=roundStatus(a)==="in_progress"?0:1, sb=roundStatus(b)==="in_progress"?0:1;
+    return sa-sb || b.createdAt-a.createdAt;
+  });
   const rows=rounds.map(r=>{
-    let tot=0, par=0, putts=0; const bd={};
-    r.holes.forEach((h,i)=>{ const st=recordStats(r.records[i]);
-      if (st.holed){ tot+=st.strokes; par+=h.par; putts+=st.putts; }
-      for (const [k,v] of Object.entries(st.breakdown)) bd[k]=(bd[k]||0)+v; });
-    const bdText=Object.entries(bd).map(([k,v])=>k+"×"+v).join("・");
-    return `<div class="roundRow"><div class="grow"><b>${esc(r.courseName)}</b>
-      <small>${esc(r.date)}・${par?`${tot}打（${tot-par>0?"+":""}${tot-par}）・パット${putts}`:"記録中"}${bdText?"・"+bdText:""}</small></div>
+    const status=roundStatus(r);
+    return `<div class="roundRow"><div class="grow"><b>${esc(r.courseName)}</b>${statusBadge(r)}
+      <small>${roundMetaText(r)}</small></div>
       <button class="smallBtn" data-view="${r.id}">見る</button>
+      ${status==="in_progress"
+        ? `<button class="smallBtn" data-complete="${r.id}">完了</button>`
+        : `<button class="smallBtn" data-reopen="${r.id}">再開</button>`}
       <button class="smallBtn del" data-delround="${r.id}">削除</button></div>`;
   }).join("");
-  openSheet(`<button class="close" data-close>✕</button><h2>履歴</h2>
+  openSheet(`<h2>履歴</h2>
+    <p class="emptyNote">途中までしか入力できなかったラウンドは「完了」で閉じられます。あとから「再開」で続きも入力できます。</p>
     ${rows||`<p class="emptyNote">まだ記録がありません。</p>`}`);
+  const byId=id=>S.rounds.find(x=>x.id===id);
   $("sheet").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
-    const r=S.rounds.find(x=>x.id===b.dataset.view);
-    S.historyView={ round:r, holeIdx:0 };
-    closeSheet(); frameWhole(); refresh();
+    viewHistoryRound(byId(b.dataset.view));
+  });
+  $("sheet").querySelectorAll("[data-complete]").forEach(b=>b.onclick=async()=>{
+    if (await completeRound(byId(b.dataset.complete))){ openHistory(); toast("ラウンドを完了にしました"); }
+  });
+  $("sheet").querySelectorAll("[data-reopen]").forEach(b=>b.onclick=async()=>{
+    await reopenRound(byId(b.dataset.reopen)); enterRound();
   });
   $("sheet").querySelectorAll("[data-delround]").forEach(b=>b.onclick=async()=>{
     if (!confirm("このラウンド記録を削除しますか？")) return;
     await store.delRound(b.dataset.delround);
     S.rounds=S.rounds.filter(r=>r.id!==b.dataset.delround);
-    if (S.round?.id===b.dataset.delround) S.round=null;
+    if (S.round?.id===b.dataset.delround){
+      S.round=null; await store.setMeta("currentRoundId", null);
+    }
     openHistory(); refresh();
   });
 }
@@ -1460,9 +1788,8 @@ async function importBackupFile(file){
   for (const c of data.courses){ if (!validateCourse(c.data)) await store.putCourse(c); }
   for (const r of data.rounds){ if (r.id && Array.isArray(r.holes)) await store.putRound(r); }
   await loadAll();
-  closeSheet(); frameWhole(); refresh();
-  guide("バックアップを読み込みました");
-  if (!S.round && S.courses.length) openNewRound();
+  showHome();
+  toast("バックアップを読み込みました");
 }
 </script>
 <script>
@@ -1473,6 +1800,11 @@ async function loadAll(){
   S.rounds=await store.allRounds();
   const curId=await store.getMeta("currentRoundId");
   S.round=S.rounds.find(r=>r.id===curId)||null;
+  if (S.round && roundStatus(S.round)==="completed"){
+    // A completed round is not the recording target anymore.
+    const keep=S.round; S.round=null;
+    S.rounds=S.rounds.map(r=>r.id===keep.id?keep:r);
+  }
   S.holeIdx=clamp((await store.getMeta("currentHole"))||0,0,Math.max((S.round?.holes.length||1)-1,0));
 }
 function buildStaticUI(){
@@ -1489,29 +1821,34 @@ function buildStaticUI(){
     if (S.greenZoom) frameWhole(); else frameBallPin();
     refresh();
   };
-  $("holeBtn").onclick=openHoleSheet;
-  $("prevBtn").onclick=()=>goHole((S.historyView?S.historyView.holeIdx:S.holeIdx)-1);
-  $("totalBtn").onclick=openScorecard;
-  $("menuBtn").onclick=openMenu;
-  $("historyBackBtn").onclick=()=>{
-    S.historyView=null; S.selType=null; S.pendingDrop=null;
-    const rec=S.round?curRec():null;
-    if (rec && onGreen(rec)) frameBallPin(); else frameWhole();
-    refresh();
-  };
+  $("holeBtn").onclick=()=>navigate(openHoleSheet);
+  const prevHole=()=>goHole((S.historyView?S.historyView.holeIdx:S.holeIdx)-1);
+  const nextHole=()=>goHole((S.historyView?S.historyView.holeIdx:S.holeIdx)+1);
+  $("prevBtn").onclick=prevHole;
+  $("dockPrevBtn").onclick=prevHole;
+  $("puttPrevBtn").onclick=prevHole;
+  $("historyPrevBtn").onclick=prevHole;
+  $("puttNextBtn").onclick=nextHole;
+  $("historyNextBtn").onclick=nextHole;
+  $("totalBtn").onclick=()=>navigate(openScorecard);
+  $("menuBtn").onclick=showHome;
+  $("pageBackBtn").onclick=backPage;
+  $("historyListBtn").onclick=()=>navigate(openHistory);
+  $("historyHomeBtn").onclick=showHome;
+  $("historyScoreBtn").onclick=()=>navigate(openScorecard);
   $("cancelBtn").onclick=cancelFocus;
   $("undoBtn").onclick=undo;
-  $("nextBtn").onclick=()=>goHole((S.historyView?S.historyView.holeIdx:S.holeIdx)+1);
+  $("nextBtn").onclick=nextHole;
   $("viewBtn").onclick=()=>{
     if (S.greenZoom){ frameWhole(); }
     else if (onGreen(curRec())){ frameBallPin(); }
     else { frameGreen(); }
     refresh();
   };
-  $("emptyImportBtn").onclick=()=>$("courseFile").click();
-  $("emptyBackupBtn").onclick=()=>$("backupFile").click();
-  $("courseFile").onchange=e=>{ if(e.target.files[0]) importCourseFile(e.target.files[0]); e.target.value=""; };
-  $("backupFile").onchange=e=>{ if(e.target.files[0]) importBackupFile(e.target.files[0]); e.target.value=""; };
+  $("emptyImportBtn").onclick=()=>pickFile("courseFile");
+  $("emptyBackupBtn").onclick=()=>pickFile("backupFile");
+  $("courseFile").onchange=e=>{ S.suppressHomeResume=false; if(e.target.files[0]) importCourseFile(e.target.files[0]); e.target.value=""; };
+  $("backupFile").onchange=e=>{ S.suppressHomeResume=false; if(e.target.files[0]) importBackupFile(e.target.files[0]); e.target.value=""; };
 }
 (async function init(){
   buildStaticUI();
@@ -1521,12 +1858,9 @@ function buildStaticUI(){
   } catch(err){
     toast("保存データの読み込みに失敗しました");
   }
-  if (S.courses.length && !S.round){
-    refresh();
-    openNewRound();
-  } else {
-    frameWhole(); refresh();
-  }
+  // Launch starts at home. Returning from another app keeps the
+  // current screen (Sato, 2027-01-02).
+  showHome();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
     // A resumed home-screen app does not navigate, so without this it
     // keeps running the old version after an update is published
