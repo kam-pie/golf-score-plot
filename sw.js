@@ -3,7 +3,7 @@
 // Cache-first: after one online open, the home-screen app launches and
 // records fully offline. Updates arrive through a new service worker
 // (cache version bump), which the page checks for on launch/resume.
-const CACHE = "golf-score-v15";
+const CACHE = "golf-score-v16";
 const ASSETS = [
   "./",
   "./index.html",

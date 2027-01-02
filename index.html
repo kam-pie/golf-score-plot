@@ -320,7 +320,7 @@ const TYPES = [
   { id:"lost", label:"ロスト" }, { id:"other", label:"その他" },
 ];
 const TYPE_LABEL = Object.fromEntries(TYPES.map(t=>[t.id,t.label]).concat([["putt","パット"]]));
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 const TEE_LABEL = { fullBack:"フルバック", back:"バック", regular:"レギュラー", front:"フロント", prince:"プリンス",
   champion:"チャンピオン", ladies:"レディース", senior:"シニア", gold:"ゴールド", blue:"ブルー",
   white:"ホワイト", red:"レッド", pink:"ピンク", black:"ブラック" };
@@ -912,11 +912,13 @@ function draw(){
 }
 function drawShots(e, rec){
   const shots=rec.shots||[];
-  let strokeNo=0;
-  shots.forEach((sh,i)=>{
-    strokeNo+=1;
+  // Stroke numbers first (penalties shift later numbers).
+  const numbers=[]; let n=0;
+  shots.forEach(sh=>{ n+=1; numbers.push(n); n+=(sh.penalty||0); });
+  // Pass 1: trajectory lines. Pass 2: markers, so the next shot's line
+  // never crosses the previous marker's number.
+  shots.forEach(sh=>{
     const from=toScreen([sh.fromX,sh.fromY]), to=toScreen([sh.x,sh.y]);
-    const isPen = sh.type==="ob"||sh.type==="lost"||sh.type==="pena1";
     ctx.beginPath(); ctx.moveTo(from[0],from[1]); ctx.lineTo(to[0],to[1]);
     ctx.strokeStyle="rgba(14,59,36,.55)"; ctx.setLineDash([]); ctx.lineWidth=5; ctx.lineCap="round"; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(from[0],from[1]); ctx.lineTo(to[0],to[1]);
@@ -925,20 +927,25 @@ function drawShots(e, rec){
     else if (sh.type==="pena1"){ ctx.strokeStyle="rgba(37,99,235,.9)"; ctx.setLineDash([7,6]); }
     else { ctx.strokeStyle="rgba(255,255,255,.92)"; ctx.setLineDash([]); }
     ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.stroke(); ctx.setLineDash([]);
-    // drop move dotted
     if (sh.dropX!=null){
       const d=toScreen([sh.dropX,sh.dropY]);
       ctx.beginPath(); ctx.moveTo(to[0],to[1]); ctx.lineTo(d[0],d[1]);
       ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.setLineDash([2,6]); ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(d[0],d[1]-9); ctx.lineTo(d[0]+7,d[1]); ctx.lineTo(d[0],d[1]+9); ctx.lineTo(d[0]-7,d[1]); ctx.closePath();
-      ctx.fillStyle="#facc15"; ctx.fill(); ctx.strokeStyle="#854d0e"; ctx.lineWidth=1.6; ctx.stroke();
     }
     if (sh.handling==="replay"){
       ctx.beginPath(); ctx.arc(from[0],from[1],17,0,Math.PI*2);
       ctx.strokeStyle="#facc15"; ctx.lineWidth=3; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
     }
-    // landing marker
+  });
+  shots.forEach((sh,i)=>{
+    const strokeNo=numbers[i];
+    const to=toScreen([sh.x,sh.y]);
+    if (sh.dropX!=null){
+      const d=toScreen([sh.dropX,sh.dropY]);
+      ctx.beginPath();
+      ctx.moveTo(d[0],d[1]-9); ctx.lineTo(d[0]+7,d[1]); ctx.lineTo(d[0],d[1]+9); ctx.lineTo(d[0]-7,d[1]); ctx.closePath();
+      ctx.fillStyle="#facc15"; ctx.fill(); ctx.strokeStyle="#854d0e"; ctx.lineWidth=1.6; ctx.stroke();
+    }
     if (sh.type==="ob"||sh.type==="lost"){
       const c=sh.type==="ob"?"#dc2626":"#9333ea";
       ctx.strokeStyle=c; ctx.lineWidth=3.4; ctx.lineCap="round";
@@ -965,7 +972,6 @@ function drawShots(e, rec){
       ctx.fillStyle="#fff"; ctx.font="900 10px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
       ctx.fillText(sh.miss==="fat"?"ダ":"ト", to[0]+14, to[1]-13.5);
     }
-    strokeNo += (sh.penalty||0);
   });
 }
 </script>
